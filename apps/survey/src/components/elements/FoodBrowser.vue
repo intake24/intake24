@@ -27,7 +27,7 @@
       :label="$t('prompts.foodSearch.rootCategoryToggle', { category: rootCategoryName })"
     />
     <v-alert
-      v-if="rootCategory && !rootCategoryToggleable"
+      v-if="rootCategory && !rootCategoryToggleable && !prompt.hideRootAlert"
       border="start"
       class="mb-4"
       density="compact"
@@ -47,6 +47,9 @@
           md="auto"
           sm="6"
         >
+          <div class="food-builder-hint text-body-large text-center mb-2">
+            {{ $t('prompts.foodSearch.builderHint', { foodName: builder.name }) }}
+          </div>
           <v-card
             class="d-flex pa-4"
             :class="foodBuilders.exclusive.value ? 'flex-column align-center justify-center ga-4' : 'flex-row align-center ga-2'"
@@ -104,6 +107,7 @@
             :contents="currentCategoryContents"
             :enable-grid="prompt.enableGrid"
             :grid-threshold="prompt.gridThreshold"
+            :hide-refine-alert="prompt.hideRefineAlert"
             :i18n="promptI18n"
             :percent-scrolled="percentScrolled"
             :type="type"
@@ -120,6 +124,7 @@
             :contents="searchContents"
             :enable-grid="prompt.enableGrid"
             :grid-threshold="prompt.gridThreshold"
+            :hide-refine-alert="prompt.hideRefineAlert"
             :i18n="promptI18n"
             layout="grid"
             :percent-scrolled="percentScrolled"

@@ -162,6 +162,8 @@ export const foodBrowser = z.object({
   allowThumbnails: z.boolean(),
   enableGrid: z.boolean(),
   gridThreshold: z.number(),
+  hideRootAlert: z.boolean().default(false),
+  hideRefineAlert: z.boolean().default(false),
 });
 export type FoodBrowser = z.infer<typeof foodBrowser>;
 

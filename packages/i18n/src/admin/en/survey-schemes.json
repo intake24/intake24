@@ -396,7 +396,9 @@
         "_": "Show categories first in the list",
         "browse": "Food browse list",
         "search": "Food search list"
-      }
+      },
+      "hideRootAlert": "Hide root category restriction alerts",
+      "hideRefineAlert": "Hide refine alerts"
     },
     "imageMap": {
       "_": "Image map settings",
