@@ -15,7 +15,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { CustomPromptAnswer } from '@intake24/common/surveys';
+import type { CustomPromptAnswer, FoodState } from '@intake24/common/surveys';
 import type { TrackingContext } from '@intake24/survey/util';
 
 import { computed, ref, watch } from 'vue';
@@ -78,6 +78,40 @@ function commitAnswer() {
     const newSelection = survey.selection;
     newSelection.mode = 'auto';
     survey.setSelection(newSelection);
+  }
+
+  if (props.prompt.component === 'recipe-scaling-prompt') {
+    const recipe = food.value;
+    if (recipe?.type !== 'recipe-builder')
+      throw new Error('Recipe scaling prompt needs a recipe builder prompt');
+    if (typeof state.value !== 'number' || !Number.isFinite(state.value) || state.value <= 0)
+      throw new Error('Recipe scaling prompt needs a positive number');
+
+    const previousScale = recipe.customPromptAnswers[props.prompt.id];
+    const scaleFactor = state.value / (typeof previousScale === 'number'
+      ? previousScale
+      : 1);
+    if (!Number.isFinite(scaleFactor))
+      throw new Error('Recipe scaling factor must be finite');
+
+    const scaleIngredients = (ingredients: FoodState[]) => {
+      ingredients.forEach((ingredient) => {
+        if (ingredient.type === 'encoded-food' && ingredient.portionSize) {
+          if ('quantity' in ingredient.portionSize && typeof ingredient.portionSize.quantity === 'number')
+            ingredient.portionSize.quantity *= scaleFactor;
+          if (ingredient.portionSize.method === 'pizza')
+            ingredient.portionSize.slice.quantity *= scaleFactor;
+          if (ingredient.portionSize.servingWeight !== null)
+            ingredient.portionSize.servingWeight *= scaleFactor;
+          if (ingredient.portionSize.leftoversWeight !== null)
+            ingredient.portionSize.leftoversWeight *= scaleFactor;
+        }
+
+        scaleIngredients(ingredient.linkedFoods);
+      });
+    };
+
+    scaleIngredients(recipe.linkedFoods);
   }
 
   commitPromptAnswer(props.prompt, state.value);

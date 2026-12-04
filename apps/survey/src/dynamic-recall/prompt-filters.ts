@@ -74,7 +74,14 @@ export function filterForAddonFoods(survey: SurveyStore, prompt: Prompts['addon-
 
 export function filterForIncompleteCustomPrompts(store: SurveyStore, meal: MealState, food: FoodState, foodPrompts: Prompt[]): Prompt[] {
   return foodPrompts.filter((prompt) => {
-    if (prompt.type !== 'custom' || prompt.component === 'no-more-information-prompt') {
+    if (prompt.component === 'recipe-scaling-prompt' && food.type !== 'recipe-builder') {
+      return false;
+    }
+
+    if (
+      (prompt.type !== 'custom' && prompt.component !== 'recipe-scaling-prompt')
+      || prompt.component === 'no-more-information-prompt'
+    ) {
       return false;
     }
     if (!checkPromptCustomConditions(store, meal, food, prompt)) {

@@ -10,6 +10,8 @@ export const foodBrowserDefaults: FoodBrowser = {
   allowThumbnails: false,
   enableGrid: false,
   gridThreshold: 70,
+  hideRootAlert: false,
+  hideRefineAlert: false,
 };
 
 export const addonFoodsPrompt: Prompts['addon-foods-prompt'] = copy({

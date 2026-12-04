@@ -75,6 +75,9 @@ export function useRecall() {
           : 'custom-prompt-handler';
       case 'standard':
       case 'portion-size':
+        if (prompt.component === 'recipe-scaling-prompt')
+          return 'custom-prompt-handler';
+
         return prompt.component.endsWith('builder-prompt')
           ? `food-builder-prompt-handler`
           : `${prompt.component}-handler`;
@@ -255,6 +258,7 @@ export function useRecall() {
       case 'deleteFood':
       case 'changeFood':
       case 'editFood':
+      case 'editRecipePortion':
       case 'selectFood':
       case 'updateFood':
         if (id === undefined) {
@@ -317,6 +321,10 @@ export function useRecall() {
           mode: 'auto',
         });
         await nextPrompt();
+        break;
+      case 'editRecipePortion':
+        pushFullHistoryEntry('Edit portion');
+        showFoodPrompt(foodId, 'foods', 'recipe-scaling-prompt');
         break;
       case 'deleteFood':
         pushFullHistoryEntry('Delete food');

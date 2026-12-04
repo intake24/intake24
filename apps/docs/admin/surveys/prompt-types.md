@@ -373,6 +373,17 @@ Recipe builder prompt for foods with multiple ingredients, such as sandwiches, s
   - `food browse list` - Show categories first in the browse list
   - `food search list` - Show categories first in the search list
 
+### Recipe scaling prompt
+
+Scaling prompt shown after completing recipe builder ingredient and portion size selection. Each ingredient's weights are scaled by the selected factor.
+
+#### Options
+
+- **Scaling input types**
+  - `slider` - configurable slider-style multiple selection
+  - `counter` - configurable counter-style multiple selection
+    - `quantity card UI` - **classic** or **accessible** quantity card style
+
 ### Standard portion prompt
 
 Prompt to collect portion size based on standard units.
