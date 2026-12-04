@@ -14,13 +14,13 @@ Languages are then associated with locales and they are displayed as a list of a
 
 - `Local name` - Local name of the language (e.g. Čeština)
 
-- `Text direction` - Read / write direction of text. Valid options are `ltr` or `rlt`
+- `Text direction` - Read / write direction of text. Valid options are `ltr` or `rtl`
 
 - `Visibility` - Record visibility, valid options are `public` or `restricted` ([record visibility](/admin/acl/securables#record-visibility)).
 
 ## Translations
 
-When new language record is created, language will be included in in both `admin` and `survey` profile language selection. However, translation needs to be provided firstly.
+When new language record is created, language will be included in both `admin` and `survey` profile language selection. However, translation needs to be provided firstly.
 
 Language translations can be managed on two levels:
 
@@ -29,48 +29,9 @@ Language translations can be managed on two levels:
 
 ### Source code translations
 
-Application translations are default built-in files in source code and `en` (English) files should treated as templates.
+Application translations are default built-in JSON files in source code, located in `packages/i18n/src`. English (`en`) files serve as templates for other languages.
 
-Translations are located in `packages/i18n/src`.
-
-They are structured based on components (`admin`, `api`, `survey`) with addition of `shared` including shared translations between each components.
-
-```
-packages/i18n/src
-.
-├─ admin -> Admin client translations
-│  └─ en -> English files
-│  └─ ... -> other language files
-├─ api -> API Server translations
-│  └─ en -> English files
-│  └─ ... -> other language files
-├─ shared -> Shared translations used for all application
-│  └─ en -> English files
-│  └─ ... -> other language files
-└─ survey -> Survey client translations
-   └─ en -> English files
-   └─ ... -> other language files
-```
-
-#### Adding new language translations in source code
-
-Copy `en` folder in each section and rename to valid `locale` code.
-
-```sh
-cd packages/i18n/src/{section}
-
-cp -r en cs
-```
-
-Modify `index.ts` to include the locale
-
-```ts
-import en from './en';
-+ import cs from './cs';
-
-- const messages: Record<string, LocaleMessages> = { en };
-+ const messages: Record<string, LocaleMessages> = { en, cs };
-```
+See [Internationalization](/guide/i18n#user-interface-ui-translation) guide for the file structure, translation rules and how to add a new language.
 
 ### Database translations
 

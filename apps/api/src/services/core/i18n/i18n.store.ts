@@ -76,6 +76,19 @@ function i18nStore({ logger: globalLogger, models }: Pick<IoC, 'logger' | 'model
   const hasLanguageWithSomeDialect = (locale: string) =>
     availableLanguages.find(l => l.toLowerCase().startsWith(locale.toLowerCase()));
 
+  const lookup = (messages: TranslationObject | undefined, key: string) => {
+    const message = key.split('.').reduce<TranslationObject | undefined>(
+      (acc, seg) => (typeof acc === 'string'
+        ? acc
+        : acc?.[seg]),
+      messages,
+    );
+
+    return typeof message === 'string' && message
+      ? message
+      : undefined;
+  };
+
   /**
    * Resolve dot-notation i18n object path
    *
@@ -83,21 +96,8 @@ function i18nStore({ logger: globalLogger, models }: Pick<IoC, 'logger' | 'model
    * @param {string} locale
    * @returns
    */
-  const resolvePath = (key: string, locale: string) => {
-    const messages = store[locale] ?? store.en;
-
-    const message = key.split('.').reduce((acc, seg) => {
-      if (typeof acc === 'string')
-        return acc;
-
-      if (!acc[seg])
-        return key;
-
-      return acc[seg];
-    }, messages);
-
-    return message.toString();
-  };
+  const resolvePath = (key: string, locale: string) =>
+    lookup(store[locale], key) ?? lookup(store.en, key) ?? key;
 
   const translate = (key: string, locale: string, params?: I18nParams) => {
     const message = resolvePath(key, locale);

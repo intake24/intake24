@@ -11,19 +11,22 @@
     "directory": "apps/docs"
   },
   "scripts": {
-    "dev": "pnpm open-api && vitepress dev",
-    "build": "pnpm open-api && vitepress build",
-    "serve": "pnpm open-api && vitepress serve",
-    "open-api": "pnpm unrun scripts/open-api.ts"
+    "dev": "pnpm open-api && pnpm i18n-bundle && vitepress dev",
+    "build": "pnpm open-api && pnpm i18n-bundle && vitepress build",
+    "serve": "pnpm open-api && pnpm i18n-bundle && vitepress serve",
+    "open-api": "pnpm unrun scripts/open-api.ts",
+    "i18n-bundle": "pnpm unrun scripts/i18n-bundle.ts"
   },
   "devDependencies": {
     "@openapi-contrib/json-schema-to-openapi-schema": "^4.3.4",
     "@ts-rest/open-api": "3.53.0-rc.1",
     "@types/node": "^26.6.6",
+    "@types/yazl": "^3.3.1",
     "mermaid": "^12.3.0",
     "typescript": "^6.0.3",
     "unrun": "^0.3.1",
     "vitepress": "2.0.0-alpha.21",
+    "yazl": "^3.3.1",
     "zod": "^4.6.7"
   }
 }
