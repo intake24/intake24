@@ -37,7 +37,7 @@
         <v-list>
           <v-list-item
             v-for="(item, idx) in query"
-            :key="item.key"
+            :key="item.id"
             link
             :ripple="false"
           >
@@ -74,7 +74,7 @@ import { useVModel } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 
 import { defaultExternalSourceOptions, externalSources } from '@intake24/common/prompts';
-import { copy } from '@intake24/common/util';
+import { copy, randomString } from '@intake24/common/util';
 import { useI18n } from '@intake24/ui';
 
 const props = defineProps({
@@ -100,9 +100,17 @@ function updateType(value: ExternalSource) {
 }
 
 // Each external sources should be extracted to a separate component
-const query = ref(Object.entries(source.value.query).map(([key, value]) => ({ key, value })));
+const query = ref(Object.entries(source.value.query).map(([key, value]) => ({
+  id: randomString(6),
+  key,
+  value,
+})));
 function addQuery() {
-  query.value.push({ key: `key-${query.value.length}`, value: `value-${query.value.length}` });
+  query.value.push({
+    id: randomString(6),
+    key: `key-${query.value.length}`,
+    value: `value-${query.value.length}`,
+  });
 }
 
 function removeQuery(index: number) {
