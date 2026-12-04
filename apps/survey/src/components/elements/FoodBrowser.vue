@@ -43,6 +43,7 @@
         <v-col
           v-for="builder in foodBuilders.builders.value"
           :key="builder.code"
+          class="d-flex flex-column align-center"
           cols="12"
           md="auto"
           sm="6"

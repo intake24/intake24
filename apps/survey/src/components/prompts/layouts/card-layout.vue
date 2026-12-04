@@ -14,7 +14,7 @@
         <div
           v-if="i18n.description"
           v-dompurify-html="i18n.description"
-          class="px-4"
+          class="px-4 mt-2"
           :class="{ 'pb-4': !hasDefaultSlot }"
         />
       </slot>

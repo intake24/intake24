@@ -501,7 +501,7 @@ function surveySubmissionService({
       .map(({ id }) => id);
 
     const foodCustomPrompts = [
-      ...foods.filter(({ type }) => type === 'custom').map(({ id }) => id),
+      ...foods.filter(({ type, component }) => type === 'custom' || component === 'recipe-scaling-prompt').map(({ id }) => id),
       ...[
         ...preMeals,
         ...postMeals,

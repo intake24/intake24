@@ -84,6 +84,10 @@ function surveyEnergy(energy: number, meals: MealState[]): number {
   return meals.reduce(mealEnergy, energy);
 }
 
+function foodTreePortionSizeComplete(food: FoodState): boolean {
+  return foodPortionSizeComplete(food) && food.linkedFoods.every(foodTreePortionSizeComplete);
+}
+
 function mealCount(property: NumberOfMealsProperty) {
   return (count: number, meal: MealState): number =>
     !property.check.flag || property.check.flag.value === meal.flags.includes(property.check.flag.id)
@@ -780,6 +784,16 @@ function checkFoodStandardConditions(surveyStore: SurveyStore, mealState: MealSt
 
       recallLog().promptCheck(component, true, `Recipe food info not entered yet..`);
       return true;
+    }
+
+    case 'recipe-scaling-prompt': {
+      if (foodState.type !== 'recipe-builder' || !foodBuilderComplete(foodState))
+        return false;
+
+      const ingredientsComplete = foodState.linkedFoods.length > 0
+        && foodState.linkedFoods.every(foodTreePortionSizeComplete);
+
+      return ingredientsComplete && foodState.customPromptAnswers[prompt.id] === undefined;
     }
 
     case 'yes-no-prompt':

@@ -235,6 +235,7 @@
     "pizza": "If your pizza was from a takeaway or restaurant, select that option in the list.",
     "rootCategory": "Food search restricted to '{category}', displayed in alphabetical order.",
     "rootCategoryToggle": "Restrict food search to '{category}'",
+    "builderHint": "If you made your {foodName}, please click on the button below. Otherwise, select a food from the list.",
     "hints": {
       "label": "You have entered",
       "confirm": "Keep",
@@ -448,6 +449,9 @@
       "weight": "Enter weight/volume"
     },
     "unknown": "There is currently no portion size estimation method for {food}."
+  },
+  "recipeScaling": {
+    "description": "How many <strong>{food}</strong> did you have?"
   },
   "linkedAmount": {
     "label": "{unit} (out of {quantity}) did you have {food} on?",

@@ -2,6 +2,7 @@ import type { Prompts } from './prompts';
 
 import { copy } from '../util';
 import { basePortionPrompt } from './base';
+import { sliderDefaults } from './partials';
 import { foodBrowserDefaults } from './standard';
 
 export const asServedPrompt: Prompts['as-served-prompt'] = copy({
@@ -173,6 +174,22 @@ export const recipeBuilderPrompt: Prompts['recipe-builder-prompt'] = copy({
   hints: [],
 });
 
+export const recipeScalingPrompt: Prompts['recipe-scaling-prompt'] = copy({
+  ...basePortionPrompt,
+  component: 'recipe-scaling-prompt',
+  type: 'portion-size',
+  id: 'recipe-scaling-prompt',
+  name: 'Recipe Scaling',
+  quantityCard: 'classic',
+  multiple: {
+    ...sliderDefaults,
+    min: { value: 0.25, label: false },
+    max: { value: 10, label: false },
+    current: { value: 1, label: false, size: 50 },
+    step: 0.25,
+  },
+});
+
 export const standardPortionPrompt: Prompts['standard-portion-prompt'] = copy({
   ...basePortionPrompt,
   component: 'standard-portion-prompt',
@@ -209,6 +226,7 @@ export const portionSizePrompts = [
   pizzaV2Prompt,
   portionSizeOptionPrompt,
   recipeBuilderPrompt,
+  recipeScalingPrompt,
   standardPortionPrompt,
   unknownPrompt,
   genericBuilderPrompt,

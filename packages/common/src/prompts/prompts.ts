@@ -61,6 +61,7 @@ export type PortionSizeComponentType
   = | `${Exclude<PortionSizeMethodId, 'auto'>}-prompt`
     | 'missing-food-prompt'
     | 'portion-size-option-prompt'
+    | 'recipe-scaling-prompt'
     | 'generic-builder-prompt';
 
 /* export const portionSizeComponentTypes = [
@@ -84,6 +85,7 @@ export const portionSizeComponentTypes = [
   'standard-portion-prompt',
   'missing-food-prompt',
   'portion-size-option-prompt',
+  'recipe-scaling-prompt',
   'unknown-prompt',
 ] as const;
 
@@ -390,6 +392,13 @@ const recipeBuilderPrompt = z.object({
   hints: foodSearchHint.array(),
 });
 
+const recipeScalingPrompt = z.object({
+  ...basePortionPrompt.shape,
+  component: z.literal('recipe-scaling-prompt'),
+  multiple: z.discriminatedUnion('type', [counter, slider]),
+  quantityCard: z.enum(quantityCards).default('classic'),
+});
+
 const standardPortionPrompt = z.object({
   ...basePortionPrompt.shape,
   component: z.literal('standard-portion-prompt'),
@@ -585,6 +594,7 @@ export const singlePrompt = z.discriminatedUnion('component', [
   genericBuilderPrompt,
   portionSizeOptionPrompt,
   recipeBuilderPrompt,
+  recipeScalingPrompt,
   standardPortionPrompt,
   unknownPrompt,
   // Standard
@@ -647,6 +657,7 @@ export const prompts = z.object({
   'pizza-v2-prompt': pizzaV2Prompt,
   'generic-builder-prompt': genericBuilderPrompt,
   'portion-size-option-prompt': portionSizeOptionPrompt,
+  'recipe-scaling-prompt': recipeScalingPrompt,
   'recipe-builder-prompt': recipeBuilderPrompt,
   'standard-portion-prompt': standardPortionPrompt,
   'unknown-prompt': unknownPrompt,

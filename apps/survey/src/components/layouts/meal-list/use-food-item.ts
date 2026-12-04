@@ -47,6 +47,14 @@ export function useFoodItem(props: UseFoodItemProps, { emit }: Pick<SetupContext
           if: (food: FoodState) => canEditFood(food),
         },
         {
+          name: t('recall.menu.food.encoded-food.edit'),
+          action: 'editRecipePortion',
+          icon: '$food',
+          if: (food: FoodState) =>
+            food.type === 'recipe-builder'
+            && survey.foodPrompts.some(prompt => prompt.component === 'recipe-scaling-prompt'),
+        },
+        {
           name: t('recall.menu.food.delete'),
           action: 'deleteFood',
           dialog: true,

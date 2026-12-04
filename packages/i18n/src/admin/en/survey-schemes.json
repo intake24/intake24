@@ -417,6 +417,9 @@
       "false": "Always OFF",
       "null": "Portion size method"
     },
+    "recipeScaling": {
+      "input": "Scaling input"
+    },
     "label": "Options list label",
     "leftovers": "Allow leftovers",
     "linkedQuantity": {
@@ -742,6 +745,10 @@
     "slider-prompt": {
       "title": "Slider",
       "subtitle": "Ask to choose value on slider"
+    },
+    "recipe-scaling-prompt": {
+      "title": "Recipe scaling",
+      "subtitle": "Scale the ingredient portions for a recipe"
     },
     "textarea-prompt": {
       "title": "Free text",
