@@ -65,12 +65,12 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
       throw new NotFoundError(`Job ${this.name}: Locale not found (${localeId}).`);
 
     if (!sourceLocale)
-      throw new NotFoundError(`Job ${this.name}: Source locale not found (${sourceLocale}).`);
+      throw new NotFoundError(`Job ${this.name}: Source locale not found (${sourceLocaleId}).`);
 
     const { code } = locale;
     const { code: sourceCode } = sourceLocale;
 
-    const foodsPriorityTasks: ('categories' | 'foods')[] = [];
+    const foodsPriorityTasks: ('categories' | 'foods' | 'synonymSets')[] = [];
     const foodsTasks: LocaleCopyFoodsSubTasks[] = [];
     const systemTasks: LocaleCopySystemSubTasks[] = [];
 
@@ -78,8 +78,8 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
       if (['searchPopularity', 'searchFixedRanking'].includes(task)) {
         systemTasks.push(task as LocaleCopySystemSubTasks);
       }
-      else if (['categories', 'foods'].includes(task)) {
-        foodsPriorityTasks.push(task as 'categories' | 'foods');
+      else if (['categories', 'foods', 'synonymSets'].includes(task)) {
+        foodsPriorityTasks.push(task as 'categories' | 'foods' | 'synonymSets');
       }
       else {
         foodsTasks.push(task as LocaleCopyFoodsSubTasks);
@@ -92,6 +92,8 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
           await this.categories({ trx, code, sourceCode });
         if (foodsPriorityTasks.includes('foods'))
           await this.foods({ trx, code, sourceCode });
+        if (foodsPriorityTasks.includes('synonymSets'))
+          await this.synonymSets({ trx, code, sourceCode });
 
         if (foodsTasks.length)
           await Promise.all(foodsTasks.map(subTask => this[subTask]({ trx, code, sourceCode })));
@@ -152,6 +154,7 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
         'englishName',
         'name',
         'simpleName',
+        'icon',
         'hidden',
         'tags',
         'version',
@@ -164,6 +167,7 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
           'englishName',
           'name',
           'simpleName',
+          'icon',
           'hidden',
           'tags',
           'version',
@@ -262,6 +266,7 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
         'englishName',
         'name',
         'simpleName',
+        'icon',
         'altNames',
         'tags',
         'version',
@@ -274,6 +279,7 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
           'englishName',
           'name',
           'simpleName',
+          'icon',
           'altNames',
           'tags',
           'version',
@@ -381,7 +387,7 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
       )
       .executeTakeFirst();
 
-    this.logger.debug(`Number of food portion size methods created: ${npResult.numInsertedOrUpdatedRows}`);
+    this.logger.debug(`Number of food nutrient links created: ${npResult.numInsertedOrUpdatedRows}`);
   }
 
   private async associatedFoods({ trx, code, sourceCode }: TransactionOps<FoodsDB>) {
@@ -631,6 +637,7 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
         'synonymSetId',
         'exclusive',
         'steps',
+        'variant',
         'createdAt',
         'updatedAt',
       ])
@@ -644,9 +651,16 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
           'label',
           'icon',
           'triggerWord',
-          eb.lit(null).as('synonymSetId'),
+          eb.selectFrom('synonymSets as ssSource')
+            .innerJoin('synonymSets as ssTarget', join => join
+              .onRef('ssTarget.synonyms', '=', 'ssSource.synonyms')
+              .on('ssTarget.localeId', '=', code))
+            .select(eb => eb.fn.min('ssTarget.id').as('id'))
+            .whereRef('ssSource.id', '=', 'foodBuilders.synonymSetId')
+            .as('synonymSetId'),
           'exclusive',
           'steps',
+          'variant',
           eb.val(new Date()).as('createdAt'),
           eb.val(new Date()).as('updatedAt'),
         ])
@@ -691,13 +705,19 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
 
     const [insOne, insTwo, insThree] = await Promise.all([
       trx.insertInto('pairwiseAssociationsOccurrences')
-        .columns(['localeId', 'foodCode', 'occurrences'])
+        .columns([
+          'localeId',
+          'foodCode',
+          'occurrences',
+          'multiplier',
+        ])
         .expression(eb => eb
           .selectFrom('pairwiseAssociationsOccurrences')
           .select(eb => [
             eb.val(code).as('localeId'),
             'foodCode',
             'occurrences',
+            'multiplier',
           ])
           .where('localeId', '=', sourceCode)
           .orderBy('foodCode'),
