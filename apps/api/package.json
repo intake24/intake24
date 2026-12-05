@@ -108,7 +108,7 @@
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
     "@promster/types": "^16.0.2",
-    "@types/body-parser": "^1.19.6",
+    "@types/body-parser": "^2.2.0",
     "@types/bytes": "^3.1.6",
     "@types/clean-css": "^4.2.11",
     "@types/cookie-parser": "^1.4.10",
