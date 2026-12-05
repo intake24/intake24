@@ -42,7 +42,7 @@
     "@tus/file-store": "^2.1.2",
     "@tus/server": "^2.4.7",
     "arabic-stem": "^0.0.16",
-    "awilix": "^13.0.7",
+    "awilix": "^14.0.1",
     "axios": "^1.21.1",
     "body-parser": "^2.4.0",
     "bullmq": "^6.7.9",
