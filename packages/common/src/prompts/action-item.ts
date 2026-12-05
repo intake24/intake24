@@ -11,6 +11,7 @@ export const mealActionTypes = [
 export const foodActionTypes = [
   'deleteFood',
   'editFood',
+  'editRecipePortion',
   'selectFood',
   'changeFood',
   'updateFood',

@@ -19,4 +19,12 @@ export const foodBrowserProps = {
     type: Number as PropType<FoodBrowser['gridThreshold']>,
     required: true,
   },
+  hideRootAlert: {
+    type: Boolean as PropType<FoodBrowser['hideRootAlert']>,
+    required: true,
+  },
+  hideRefineAlert: {
+    type: Boolean as PropType<FoodBrowser['hideRefineAlert']>,
+    required: true,
+  },
 } as const;

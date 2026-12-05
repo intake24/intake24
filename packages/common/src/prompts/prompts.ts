@@ -61,6 +61,7 @@ export type PortionSizeComponentType
   = | `${Exclude<PortionSizeMethodId, 'auto'>}-prompt`
     | 'missing-food-prompt'
     | 'portion-size-option-prompt'
+    | 'recipe-scaling-prompt'
     | 'generic-builder-prompt';
 
 /* export const portionSizeComponentTypes = [
@@ -84,6 +85,7 @@ export const portionSizeComponentTypes = [
   'standard-portion-prompt',
   'missing-food-prompt',
   'portion-size-option-prompt',
+  'recipe-scaling-prompt',
   'unknown-prompt',
 ] as const;
 
@@ -162,6 +164,8 @@ export const foodBrowser = z.object({
   allowThumbnails: z.boolean(),
   enableGrid: z.boolean(),
   gridThreshold: z.number(),
+  hideRootAlert: z.boolean().default(false),
+  hideRefineAlert: z.boolean().default(false),
 });
 export type FoodBrowser = z.infer<typeof foodBrowser>;
 
@@ -183,6 +187,12 @@ export const linkedQuantity = z.object({
   source: z.string().array(),
 });
 export type LinkedQuantity = z.infer<typeof linkedQuantity>;
+
+export const quantityCards = ['classic', 'accessible'] as const;
+export type QuantityCard = (typeof quantityCards)[number];
+
+export const asServedStyles = ['classic', 'accessible'] as const;
+export type AsServedStyle = (typeof asServedStyles)[number];
 
 export const reviewOptions = [
   false,
@@ -293,6 +303,7 @@ const asServedPrompt = z.object({
   imageMap,
   leftovers: z.boolean(),
   linkedQuantity,
+  asServedStyle: z.enum(asServedStyles).default('classic'),
 });
 
 const cerealPrompt = z.object({
@@ -313,6 +324,7 @@ const drinkScalePrompt = z.object({
   component: z.literal('drink-scale-prompt'),
   imageMap,
   leftovers: z.boolean(),
+  quantityCard: z.enum(quantityCards).default('classic'),
 });
 
 const guideImagePrompt = z.object({
@@ -320,6 +332,7 @@ const guideImagePrompt = z.object({
   component: z.literal('guide-image-prompt'),
   imageMap,
   linkedQuantity,
+  quantityCard: z.enum(quantityCards).default('classic'),
 });
 
 const milkInAHotDrinkPrompt = z.object({
@@ -350,12 +363,14 @@ const pizzaPrompt = z.object({
   ...basePortionPrompt.shape,
   component: z.literal('pizza-prompt'),
   imageMap,
+  quantityCard: z.enum(quantityCards).default('classic'),
 });
 
 const pizzaV2Prompt = z.object({
   ...basePortionPrompt.shape,
   component: z.literal('pizza-v2-prompt'),
   imageMap,
+  quantityCard: z.enum(quantityCards).default('classic'),
 });
 
 const genericBuilderPrompt = z.object({
@@ -377,10 +392,18 @@ const recipeBuilderPrompt = z.object({
   hints: foodSearchHint.array(),
 });
 
+const recipeScalingPrompt = z.object({
+  ...basePortionPrompt.shape,
+  component: z.literal('recipe-scaling-prompt'),
+  multiple: z.discriminatedUnion('type', [counter, slider]),
+  quantityCard: z.enum(quantityCards).default('classic'),
+});
+
 const standardPortionPrompt = z.object({
   ...basePortionPrompt.shape,
   component: z.literal('standard-portion-prompt'),
   linkedQuantity,
+  quantityCard: z.enum(quantityCards).default('classic'),
 });
 
 const unknownPrompt = z.object({
@@ -571,6 +594,7 @@ export const singlePrompt = z.discriminatedUnion('component', [
   genericBuilderPrompt,
   portionSizeOptionPrompt,
   recipeBuilderPrompt,
+  recipeScalingPrompt,
   standardPortionPrompt,
   unknownPrompt,
   // Standard
@@ -633,6 +657,7 @@ export const prompts = z.object({
   'pizza-v2-prompt': pizzaV2Prompt,
   'generic-builder-prompt': genericBuilderPrompt,
   'portion-size-option-prompt': portionSizeOptionPrompt,
+  'recipe-scaling-prompt': recipeScalingPrompt,
   'recipe-builder-prompt': recipeBuilderPrompt,
   'standard-portion-prompt': standardPortionPrompt,
   'unknown-prompt': unknownPrompt,

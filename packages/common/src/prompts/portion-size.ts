@@ -2,6 +2,7 @@ import type { Prompts } from './prompts';
 
 import { copy } from '../util';
 import { basePortionPrompt } from './base';
+import { sliderDefaults } from './partials';
 import { foodBrowserDefaults } from './standard';
 
 export const asServedPrompt: Prompts['as-served-prompt'] = copy({
@@ -21,6 +22,7 @@ export const asServedPrompt: Prompts['as-served-prompt'] = copy({
     source: [],
   },
   multiple: false,
+  asServedStyle: 'classic',
 });
 
 export const cerealPrompt: Prompts['cereal-prompt'] = copy({
@@ -56,6 +58,7 @@ export const drinkScalePrompt: Prompts['drink-scale-prompt'] = copy({
   },
   leftovers: false,
   multiple: false,
+  quantityCard: 'classic',
 });
 
 export const guideImagePrompt: Prompts['guide-image-prompt'] = copy({
@@ -75,6 +78,7 @@ export const guideImagePrompt: Prompts['guide-image-prompt'] = copy({
     ],
     source: ['BTTR'],
   },
+  quantityCard: 'classic',
 });
 
 export const milkInAHotDrinkPrompt: Prompts['milk-in-a-hot-drink-prompt'] = copy({
@@ -126,6 +130,7 @@ export const pizzaPrompt: Prompts['pizza-prompt'] = copy({
     labels: false,
     pinchZoom: false,
   },
+  quantityCard: 'classic',
 });
 
 export const pizzaV2Prompt: Prompts['pizza-v2-prompt'] = copy({
@@ -138,6 +143,7 @@ export const pizzaV2Prompt: Prompts['pizza-v2-prompt'] = copy({
     labels: false,
     pinchZoom: false,
   },
+  quantityCard: 'classic',
 });
 
 export const genericBuilderPrompt: Prompts['generic-builder-prompt'] = copy({
@@ -168,6 +174,22 @@ export const recipeBuilderPrompt: Prompts['recipe-builder-prompt'] = copy({
   hints: [],
 });
 
+export const recipeScalingPrompt: Prompts['recipe-scaling-prompt'] = copy({
+  ...basePortionPrompt,
+  component: 'recipe-scaling-prompt',
+  type: 'portion-size',
+  id: 'recipe-scaling-prompt',
+  name: 'Recipe Scaling',
+  quantityCard: 'classic',
+  multiple: {
+    ...sliderDefaults,
+    min: { value: 0.25, label: false },
+    max: { value: 10, label: false },
+    current: { value: 1, label: false, size: 50 },
+    step: 0.25,
+  },
+});
+
 export const standardPortionPrompt: Prompts['standard-portion-prompt'] = copy({
   ...basePortionPrompt,
   component: 'standard-portion-prompt',
@@ -179,6 +201,7 @@ export const standardPortionPrompt: Prompts['standard-portion-prompt'] = copy({
     parent: [],
     source: [],
   },
+  quantityCard: 'classic',
 });
 
 export const unknownPrompt: Prompts['unknown-prompt'] = copy({
@@ -203,6 +226,7 @@ export const portionSizePrompts = [
   pizzaV2Prompt,
   portionSizeOptionPrompt,
   recipeBuilderPrompt,
+  recipeScalingPrompt,
   standardPortionPrompt,
   unknownPrompt,
   genericBuilderPrompt,
