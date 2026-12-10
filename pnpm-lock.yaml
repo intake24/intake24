@@ -469,8 +469,8 @@ importers:
         specifier: ^0.0.16
         version: 0.0.16
       awilix:
-        specifier: ^13.0.7
-        version: 13.0.7
+        specifier: ^14.0.2
+        version: 14.0.2
       axios:
         specifier: ^1.21.1
         version: 1.21.1(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
@@ -5053,8 +5053,8 @@ packages:
     resolution: {integrity: sha512-zw23nvKt6gLGgCrKZ5Z7ZK0lm3k39/uZTw+cWp5tpiXVfEFSt9AEVFDzSycws76G64xOMrIVp2upYvJxwRgzvw==}
     engines: {node: '>=18'}
 
-  awilix@13.0.7:
-    resolution: {integrity: sha512-M7B1oVIyWrkY7RmQgczsdqpCI+j0+t0UjL5h1G/qqr4fRFo+zxI5E/0QUuOc5zdPg740BpUv4V+QSXNNBQlonQ==}
+  awilix@14.0.2:
+    resolution: {integrity: sha512-fJua7wjA37qlaIJq4FlbwBC1jqTUxhS4EDnIzk14g0dVCXOW41TN0k3b2tlU/VftVsP+QZNKhIRdKaRYqb0/5g==}
     engines: {node: '>=20.0.0'}
 
   axios-retry@4.5.0:
@@ -13810,7 +13810,7 @@ snapshots:
 
   awesome-phonenumber@7.8.0: {}
 
-  awilix@13.0.7:
+  awilix@14.0.2:
     dependencies:
       fast-glob: 3.3.3
 
