@@ -12,7 +12,7 @@ enableAutoUnmount(afterEach);
 
 vi.mock('@intake24/survey/composables', () => ({
   useForm: () => ({
-    form: ref(null),
+    form: ref({ isValid: true }),
     inputTooLog: () => () => true,
   }),
   usePromptUtils: (_props: unknown, { emit }: { emit: (event: string, ...args: unknown[]) => void }) => ({
@@ -29,6 +29,10 @@ vi.mock('@intake24/ui', () => ({
       t: (key: string) => key,
     },
   }),
+}));
+
+vi.mock('../partials', () => ({
+  Next: { name: 'Next', template: '<button />' },
 }));
 
 vi.mock('../layouts', () => ({
@@ -86,7 +90,15 @@ function mountPrompt(selected: string[]) {
     global: {
       stubs: {
         CardLayout: { template: '<div><slot /><slot name="actions" /></div>' },
-        Next: { template: '<button class="next" @click="$emit(\'click\')" />' },
+        Next: {
+          props: ['disabled'],
+          emits: ['click'],
+          template: '<button class="next" :disabled="disabled" @click="$emit(\'click\')" />',
+        },
+        VForm: {
+          setup: () => ({ isValid: true }),
+          template: '<form><slot /></form>',
+        },
       },
     },
   });
