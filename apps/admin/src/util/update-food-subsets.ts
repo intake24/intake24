@@ -1,0 +1,44 @@
+import type { ListOption } from '@intake24/common/types';
+
+import { updateFoodSubsetsLimit } from '@intake24/common/prompts';
+
+export function isValidUpdateFoodSubset(values: string[], options: ListOption[]) {
+  if (!values.length || new Set(values).size !== values.length)
+    return false;
+
+  const selected = values.map(value => options.find(option => option.value === value));
+  if (selected.includes(undefined))
+    return false;
+
+  return selected.length === 1 || selected.every(option => !option!.exclusive);
+}
+
+export function countUpdateFoodSubsets(options: ListOption[]) {
+  const exclusive = options.filter(option => option.exclusive).length;
+  const inclusive = options.length - exclusive;
+
+  return 2 ** inclusive - 1 + exclusive;
+}
+
+export function generateUpdateFoodSubsets(options: ListOption[]): string[][] {
+  const count = countUpdateFoodSubsets(options);
+  if (count > updateFoodSubsetsLimit)
+    throw new Error(`Cannot generate ${count} subsets, limit is ${updateFoodSubsetsLimit}`);
+
+  const inclusive = options.filter(option => !option.exclusive);
+  const exclusive = options.filter(option => option.exclusive);
+  const subsets: string[][] = [];
+
+  for (let mask = 1; mask < 2 ** inclusive.length; mask++) {
+    subsets.push(
+      inclusive.filter((_, idx) => (mask & (1 << idx)) !== 0).map(option => option.value),
+    );
+  }
+
+  subsets.sort((a, b) => a.length - b.length);
+
+  return [
+    ...subsets,
+    ...exclusive.map(option => [option.value]),
+  ];
+}

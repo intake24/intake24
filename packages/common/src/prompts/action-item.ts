@@ -32,3 +32,33 @@ export const actionItem = z.object({
 });
 
 export type ActionItem = z.infer<typeof actionItem>;
+
+export const updateFoodCodePlaceholder = 'FOOD_CODE';
+
+export function isUpdateFoodActionConfigured(action: ActionItem) {
+  const code = action.params.code;
+  return typeof code === 'string' && code !== '' && code !== updateFoodCodePlaceholder;
+}
+
+export const updateFoodSubsetsLimit = 32;
+
+export const updateFoodSubset = z.object({
+  options: z.array(z.string()).min(1),
+  action: actionItem,
+});
+
+export type UpdateFoodSubset = z.infer<typeof updateFoodSubset>;
+
+export const localeUpdateFoodSubsets = z.record(
+  z.string(),
+  updateFoodSubset.array().max(updateFoodSubsetsLimit),
+);
+
+export type LocaleUpdateFoodSubsets = z.infer<typeof localeUpdateFoodSubsets>;
+
+export function updateFoodSubsetKey(values: string[]) {
+  const unique = [
+    ...new Set(values),
+  ];
+  return JSON.stringify(unique.sort());
+}

@@ -42,7 +42,7 @@
       </v-form>
     </v-card-text>
     <template #actions>
-      <next :disabled="!isValid" @click="action('next')" />
+      <next :disabled="!isValid" @click="customAction" />
     </template>
   </component>
 </template>
@@ -54,6 +54,7 @@ import type { ListOption } from '@intake24/common/types';
 
 import { computed, ref, watch } from 'vue';
 
+import { isUpdateFoodActionConfigured, updateFoodSubsetKey } from '@intake24/common/prompts';
 import { useForm, usePromptUtils } from '@intake24/survey/composables';
 import { useI18n } from '@intake24/ui';
 
@@ -94,9 +95,11 @@ const selected = ref(Array.isArray(props.modelValue)
   : []);
 const state = computed(() => [...selected.value, otherOutput.value].filter(Boolean));
 
-const localeOptions = computed(
-  () => props.prompt.options[locale.value] ?? props.prompt.options.en,
-);
+const optionsLocale = computed(() => locale.value in props.prompt.options
+  ? locale.value
+  : 'en');
+const localeOptions = computed(() => props.prompt.options[optionsLocale.value]);
+const localeUpdateFoodSubsets = computed(() => props.prompt.updateFoodActions[optionsLocale.value] ?? []);
 const isExclusiveSelected = computed(() => localeOptions.value.some(option => option.exclusive && props.modelValue.includes(option.value)));
 const isMinSatisfied = computed(() => !props.prompt.validation.min || props.modelValue.length >= props.prompt.validation.min);
 const isMaxSatisfied = computed(() => !props.prompt.validation.max || props.modelValue.length <= props.prompt.validation.max);
@@ -118,6 +121,25 @@ function update(option?: ListOption) {
   }
 
   emit('update:modelValue', [...state.value]);
+}
+
+function customAction() {
+  const knownValues = selected.value.filter(value =>
+    localeOptions.value.some(option => option.value === value),
+  );
+  const selectedKey = updateFoodSubsetKey(knownValues);
+  const subset = localeUpdateFoodSubsets.value.find(item => updateFoodSubsetKey(item.options) === selectedKey);
+  const tracking = {
+    selectedOption: state.value.join(', '),
+  };
+
+  if (subset && isUpdateFoodActionConfigured(subset.action)) {
+    const foodOrMealId = props.food?.id ?? props.meal?.id;
+    action(subset.action.type, foodOrMealId, subset.action.params, tracking);
+  }
+  else {
+    action('next', undefined, undefined, tracking);
+  }
 }
 
 watch(otherEnabled, (val) => {

@@ -713,7 +713,20 @@
     },
     "checkbox-list-prompt": {
       "title": "Choix multiple",
-      "subtitle": "Demander de choisir n'importe quel nombre d'éléments d'une liste"
+      "subtitle": "Demander de choisir n'importe quel nombre d'éléments d'une liste",
+      "addSubset": "Ajouter un sous-ensemble",
+      "addAllSubsets": "Ajouter tous les sous-ensembles",
+      "addAllSubsetsLimit": "Ajouter tous les sous-ensembles en créerait {count}, la limite est de {limit}. Ajoutez plutôt les sous-ensembles un par un.",
+      "removeSubset": "Supprimer le sous-ensemble",
+      "noSubsets": "Aucun sous-ensemble configuré. Les sélections sans sous-ensemble ne mettront pas à jour l'aliment.",
+      "subsetExists": "Ce sous-ensemble existe déjà.",
+      "subsetsLimitReached": "La limite de {limit} sous-ensembles a été atteinte.",
+      "subsetsStale": "Les sous-ensembles ne correspondent plus aux options. Actualisez les sous-ensembles avant de les modifier ou d'enregistrer l'invite.",
+      "refreshSubsets": "Actualiser les sous-ensembles de mise à jour des aliments",
+      "refreshSubsetsWarning": "{count} sous-ensemble(s) avec un code d'aliment configuré ne correspondent plus aux options et seront supprimés. Voulez-vous continuer ?",
+      "disableUpdateFoodActions": "Désactiver les actions de mise à jour des aliments",
+      "disableUpdateFoodActionsWarning": "La désactivation supprimera définitivement toutes les actions configurées pour les sous-ensembles. Voulez-vous continuer ?",
+      "toggleUpdateFood": "Mettre à jour l’aliment selon la sélection"
     },
     "radio-list-prompt": {
       "title": "Choix unique",
