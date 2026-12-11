@@ -718,7 +718,16 @@
     "checkbox-list-prompt": {
       "title": "Multiple choice",
       "subtitle": "Ask to choose any number of items from a list",
-      "refreshSubsets": "Refresh Update Food subsets",
+      "addSubset": "Add subset",
+      "addAllSubsets": "Add all subsets",
+      "addAllSubsetsLimit": "Adding all subsets would create {count} subsets, the limit is {limit}. Add subsets individually instead.",
+      "removeSubset": "Remove subset",
+      "noSubsets": "No subsets configured. Selections without a subset will not update the food.",
+      "subsetExists": "This subset already exists.",
+      "subsetsLimitReached": "The limit of {limit} subsets has been reached.",
+      "subsetsStale": "Subsets no longer match the options. Refresh the subsets before editing them or saving the prompt.",
+      "refreshSubsets": "Refresh subsets",
+      "refreshSubsetsWarning": "{count} subset(s) with a configured food code no longer match the options and will be removed. Are you sure?",
       "disableUpdateFoodActions": "Disable Update Food actions",
       "disableUpdateFoodActionsWarning": "Disabling Update Food actions will permanently remove every configured subset action. Are you sure?",
       "toggleUpdateFood": "Update food based on selection"

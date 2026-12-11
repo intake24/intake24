@@ -10,6 +10,12 @@
         />
       </v-col>
     </v-row>
+    <v-input
+      class="mb-2"
+      :model-value="subsetsStale"
+      :rules="subsetsStaleRules"
+      validate-on="invalid-input"
+    />
     <language-selector
       border
       :default="[]"
@@ -34,48 +40,76 @@
           :model-value="showUpdateFoodActions"
           @update:model-value="toggleUpdateFoodActions"
         />
-        <v-row v-if="showUpdateFoodActions" class="mt-3">
-          <v-col cols="12">
-            <v-btn
-              class="my-4 ignore-item"
-              color="primary"
-              :disabled="!subsetsStale"
-              @click="handleClick"
-            >
-              {{ $t('survey-schemes.prompts.checkbox-list-prompt.refreshSubsets') }}
-            </v-btn>
-          </v-col>
-          <v-col
-            v-for="[key, value] in Object.entries(currentSubsetActions[lang] ?? {})"
-            :key="`${lang}-${key}`"
-            cols="12"
-          >
-            <v-switch
-              :disabled="subsetsStale"
-              hide-details="auto"
-              :label="value.label"
-              :model-value="!!value.action"
-              @update:model-value="changeSubsetAction(lang, key, $event)"
+        <template v-if="showUpdateFoodActions">
+          <v-alert v-if="subsetsStale" class="mt-3" type="warning">
+            {{ $t('survey-schemes.prompts.checkbox-list-prompt.subsetsStale') }}
+          </v-alert>
+          <div class="d-flex flex-wrap gc-2 gr-2 my-4">
+            <update-food-subset-dialog
+              :disabled="subsetsStale || isSubsetsLimitReached(lang)"
+              :options="options[lang]"
+              :subsets="subsetsFor(lang)"
+              @add="addSubset(lang, $event)"
             />
-            <select-resource
-              v-if="value.action"
-              :disabled="subsetsStale"
-              item-id="code"
-              :label="$t('common.options.action.foodCode')"
-              :model-value="value.action.params.code"
-              resource="foods"
-              @update:model-value="updateSubsetFoodCode(lang, key, $event)"
+            <v-btn color="primary" :disabled="subsetsStale || !canAddAllSubsets(lang)" @click="addAllSubsets(lang)">
+              <v-icon icon="$add" start />{{ $t('survey-schemes.prompts.checkbox-list-prompt.addAllSubsets') }}
+            </v-btn>
+            <v-btn color="primary" :disabled="!subsetsStale" @click="refreshSubsets">
+              <v-icon icon="$sync" start />{{ $t('survey-schemes.prompts.checkbox-list-prompt.refreshSubsets') }}
+            </v-btn>
+          </div>
+          <template v-if="!subsetsStale">
+            <v-alert v-if="isSubsetsLimitReached(lang)" class="mb-4" density="compact" type="info">
+              {{ $t('survey-schemes.prompts.checkbox-list-prompt.subsetsLimitReached', { limit: updateFoodSubsetsLimit }) }}
+            </v-alert>
+            <v-alert v-else-if="countUpdateFoodSubsets(options[lang]) > updateFoodSubsetsLimit" class="mb-4" density="compact" type="info">
+              {{ $t('survey-schemes.prompts.checkbox-list-prompt.addAllSubsetsLimit', { count: countUpdateFoodSubsets(options[lang]), limit: updateFoodSubsetsLimit }) }}
+            </v-alert>
+          </template>
+          <v-list v-if="subsetsFor(lang).length" class="list-border" density="compact">
+            <v-list-item
+              v-for="(subset, idx) in subsetsFor(lang)"
+              :key="updateFoodSubsetKey(subset.options)"
+              :ripple="false"
             >
-              <template #title>
-                {{ $t('fdbs.foods.title') }}
+              <div class="d-flex flex-column gr-2 pa-2">
+                <div class="text-body-large font-weight-medium">
+                  {{ subsetLabel(lang, subset) }}
+                </div>
+                <select-resource
+                  :disabled="subsetsStale"
+                  item-id="code"
+                  :label="$t('common.options.action.foodCode')"
+                  :model-value="subset.action.params.code"
+                  resource="foods"
+                  @update:model-value="updateSubsetFoodCode(lang, idx, $event)"
+                >
+                  <template #title>
+                    {{ $t('fdbs.foods.title') }}
+                  </template>
+                  <template #item="{ item }">
+                    <v-list-item-title>{{ item.code }}</v-list-item-title>
+                    <v-list-item-subtitle>{{ item.name }}</v-list-item-subtitle>
+                  </template>
+                </select-resource>
+              </div>
+              <template #append>
+                <v-list-item-action>
+                  <v-btn
+                    color="error"
+                    :disabled="subsetsStale"
+                    icon="$delete"
+                    :title="$t('survey-schemes.prompts.checkbox-list-prompt.removeSubset')"
+                    @click.stop="removeSubset(lang, idx)"
+                  />
+                </v-list-item-action>
               </template>
-              <template #item="{ item }">
-                <v-list-item-title>{{ item.code }}</v-list-item-title>
-                <v-list-item-subtitle>{{ item.name }}</v-list-item-subtitle>
-              </template>
-            </select-resource>
-          </v-col>
-        </v-row>
+            </v-list-item>
+          </v-list>
+          <v-alert v-else density="compact" type="info">
+            {{ $t('survey-schemes.prompts.checkbox-list-prompt.noSubsets') }}
+          </v-alert>
+        </template>
       </template>
     </language-selector>
     <confirm-dialog
@@ -87,52 +121,79 @@
     >
       {{ $t('survey-schemes.prompts.checkbox-list-prompt.disableUpdateFoodActionsWarning') }}
     </confirm-dialog>
+    <confirm-dialog
+      v-model="refreshSubsetsDialog"
+      color="error"
+      external
+      :label="$t('survey-schemes.prompts.checkbox-list-prompt.refreshSubsets')"
+      @confirm="confirmRefreshSubsets"
+    >
+      {{ $t('survey-schemes.prompts.checkbox-list-prompt.refreshSubsetsWarning', { count: pendingRefresh?.removedConfigured }) }}
+    </confirm-dialog>
   </v-tabs-window-item>
 </template>
 
 <script lang="ts" setup>
 import type { PropType } from 'vue';
 
-import type { ActionItem, Prompts } from '@intake24/common/prompts';
-import type { ListOption } from '@intake24/common/types';
+import type { LocaleUpdateFoodSubsets, UpdateFoodSubset } from '@intake24/common/prompts';
 
 import { computed, ref, watch } from 'vue';
 
 import { SelectResource } from '@intake24/admin/components/dialogs';
 import { LanguageSelector } from '@intake24/admin/components/forms';
 import { OptionsList } from '@intake24/admin/components/lists';
-import { updateFoodCodePlaceholder, updateFoodSubsetKey } from '@intake24/common/prompts';
-import { ConfirmDialog } from '@intake24/ui';
+import { countUpdateFoodSubsets, generateUpdateFoodSubsets, isValidUpdateFoodSubset } from '@intake24/admin/util';
+import {
+  isUpdateFoodActionConfigured,
+  updateFoodCodePlaceholder,
+  updateFoodSubsetKey,
+  updateFoodSubsetsLimit,
+} from '@intake24/common/prompts';
+import { ConfirmDialog, useI18n } from '@intake24/ui';
 
-import { selectListProps, useBasePrompt } from '../partials';
+import { selectListProps, UpdateFoodSubsetDialog, useBasePrompt } from '../partials';
 
 defineOptions({ name: 'CheckboxListPrompt' });
 
 const props = defineProps({
   ...selectListProps,
   updateFoodActions: {
-    type: Object as PropType<Prompts['checkbox-list-prompt']['updateFoodActions']>,
+    type: Object as PropType<LocaleUpdateFoodSubsets>,
     required: true,
   },
 });
 
 const emit = defineEmits(['update:options']);
 
+const { i18n: { t } } = useI18n();
 const { update, updateLanguage } = useBasePrompt(props, { emit });
-const hasInitializedUpdateFoodOptions = ref(false);
-const subsetsStale = ref(false);
+
+// prompt-selector deep-merges every emitted patch, so a language is removed by emitting `undefined`
+// for it, and the key stays in props with that value until the prompt is saved.
+const subsetsByLanguage = computed(() => Object.fromEntries(
+  Object.entries(props.updateFoodActions as Partial<LocaleUpdateFoodSubsets>)
+    .filter((entry): entry is [string, UpdateFoodSubset[]] => entry[1] !== undefined),
+));
+const hasSubsets = computed(() => Object.values(subsetsByLanguage.value).some(subsets => subsets.length > 0));
+
+const showUpdateFoodActions = ref(hasSubsets.value);
+const subsetsStale = ref(hasInvalidSubsets());
+const subsetsStaleRules = [
+  (stale: boolean) => !stale || t('survey-schemes.prompts.checkbox-list-prompt.subsetsStale'),
+];
 const disableUpdateFoodActionsDialog = ref(false);
-const showUpdateFoodActions = ref(Object.values(props.updateFoodActions ?? {}).some(actions => Object.keys(actions).length > 0));
-const currentSubsetActions = ref<Record<string, Record<string, { label: string; action?: ActionItem }>>>({});
+const refreshSubsetsDialog = ref(false);
+const pendingRefresh = ref<{ patch: Partial<LocaleUpdateFoodSubsets>; removedConfigured: number }>();
 
 const optionsFingerprint = computed(() =>
   JSON.stringify(
-    Object.entries(props.options ?? {})
+    Object.entries(props.options)
       .sort(([langA], [langB]) => langA.localeCompare(langB))
       .map(([lang, options]) => [
         lang,
-        (options ?? []).map(option => ({
-          value: option.value ?? null,
+        options.map(option => ({
+          value: option.value,
           label: option.label,
           exclusive: !!option.exclusive,
         })),
@@ -141,25 +202,50 @@ const optionsFingerprint = computed(() =>
 );
 
 watch(optionsFingerprint, () => {
-  if (!hasInitializedUpdateFoodOptions.value) {
-    currentSubsetActions.value = buildCurrentSubsetActions();
-    hasInitializedUpdateFoodOptions.value = true;
-    subsetsStale.value = false;
-    return;
-  }
+  if (hasSubsets.value)
+    subsetsStale.value = true;
+});
 
-  subsetsStale.value = true;
-}, { immediate: true });
+function hasInvalidSubsets() {
+  return Object.entries(subsetsByLanguage.value).some(([lang, subsets]) => {
+    const options = props.options[lang];
+    return subsets.length > 0
+      && (!options || subsets.some(subset => !isValidUpdateFoodSubset(subset.options, options)));
+  });
+}
 
-watch(
-  currentSubsetActions,
-  () => {
-    emit('update:options', {
-      updateFoodActions: buildUpdateFoodActionsPatch(),
-    });
-  },
-  { deep: true },
-);
+function subsetsFor(lang: string) {
+  return subsetsByLanguage.value[lang] ?? [];
+}
+
+function subsetLabel(lang: string, subset: UpdateFoodSubset) {
+  return subset.options
+    .map(value => props.options[lang]?.find(option => option.value === value)?.label ?? value)
+    .join(', ');
+}
+
+function isSubsetsLimitReached(lang: string) {
+  return subsetsFor(lang).length >= updateFoodSubsetsLimit;
+}
+
+function canAddAllSubsets(lang: string) {
+  const count = countUpdateFoodSubsets(props.options[lang]);
+  return count <= updateFoodSubsetsLimit && count > subsetsFor(lang).length;
+}
+
+function emitSubsets(patch: Partial<LocaleUpdateFoodSubsets>) {
+  emit('update:options', { updateFoodActions: patch });
+}
+
+function createSubset(values: string[]): UpdateFoodSubset {
+  return {
+    options: values,
+    action: {
+      type: 'updateFood',
+      params: { code: updateFoodCodePlaceholder },
+    },
+  };
+}
 
 function toggleUpdateFoodActions(enable: boolean | null) {
   if (enable) {
@@ -167,112 +253,101 @@ function toggleUpdateFoodActions(enable: boolean | null) {
     return;
   }
 
-  disableUpdateFoodActionsDialog.value = true;
-}
-
-function confirmDisableUpdateFoodActions() {
-  for (const subsets of Object.values(currentSubsetActions.value)) {
-    for (const subset of Object.values(subsets))
-      subset.action = undefined;
+  if (hasSubsets.value) {
+    disableUpdateFoodActionsDialog.value = true;
+    return;
   }
 
   showUpdateFoodActions.value = false;
 }
 
-function buildUpdateFoodActionsPatch() {
-  const patch: Record<string, Record<string, ActionItem | undefined> | undefined> = {};
-
-  for (const [lang, subsets] of Object.entries(currentSubsetActions.value)) {
-    const orphanedKeys = Object.keys(props.updateFoodActions?.[lang] ?? {})
-      .filter(subsetKey => !(subsetKey in subsets));
-
-    patch[lang] = {
-      ...Object.fromEntries(orphanedKeys.map(subsetKey => [subsetKey, undefined])),
-      ...Object.fromEntries(
-        Object.entries(subsets).map(([subsetKey, value]) => [subsetKey, value.action]),
-      ),
-    };
-  }
-
-  for (const lang of Object.keys(props.updateFoodActions ?? {})) {
-    if (!(lang in patch))
-      patch[lang] = undefined;
-  }
-
-  return patch;
-}
-
-function buildCurrentSubsetActions() {
-  const next: Record<string, Record<string, { label: string; action?: ActionItem }>> = {};
-
-  for (const [lang, options] of Object.entries(props.options ?? {})) {
-    const subsets = updateSubsets(options);
-    const existingActions = props.updateFoodActions?.[lang] ?? props.updateFoodActions?.en ?? {};
-
-    next[lang] = Object.fromEntries(subsets.map(subset => [
-      subset.key,
-      {
-        label: subset.label,
-        action: existingActions[subset.key],
-      },
-    ]));
-  }
-
-  return next;
-}
-
-function handleClick() {
-  currentSubsetActions.value = buildCurrentSubsetActions();
+function confirmDisableUpdateFoodActions() {
+  emitSubsets(Object.fromEntries(Object.keys(subsetsByLanguage.value).map(lang => [lang, undefined])));
+  showUpdateFoodActions.value = false;
   subsetsStale.value = false;
 }
 
-function changeSubsetAction(lang: string, subsetKey: string, enable: boolean | null) {
-  const currentByLanguage = currentSubsetActions.value[lang] ?? {};
-  const currentEntry = currentByLanguage[subsetKey];
-  const action = enable
-    ? {
-        type: 'updateFood' as const,
-        params: { code: updateFoodCodePlaceholder },
-      }
-    : undefined;
+function addSubset(lang: string, values: string[]) {
+  const subsets = subsetsFor(lang);
+  const key = updateFoodSubsetKey(values);
+  if (isSubsetsLimitReached(lang) || subsets.some(subset => updateFoodSubsetKey(subset.options) === key))
+    return;
 
-  currentSubsetActions.value = {
-    ...currentSubsetActions.value,
-    [lang]: {
-      ...currentByLanguage,
-      [subsetKey]: {
-        ...currentEntry,
-        action,
-      },
-    },
-  };
+  emitSubsets({
+    [lang]: [
+      ...subsets,
+      createSubset(values),
+    ],
+  });
 }
 
-function updateSubsetFoodCode(lang: string, subsetKey: string, foodcode: string | null) {
-  const entry = currentSubsetActions.value[lang][subsetKey];
-  entry.action!.params.code = foodcode ?? '';
+function addAllSubsets(lang: string) {
+  const subsets = subsetsFor(lang);
+  const existing = new Set(subsets.map(subset => updateFoodSubsetKey(subset.options)));
+  const missing = generateUpdateFoodSubsets(props.options[lang])
+    .filter(values => !existing.has(updateFoodSubsetKey(values)));
+
+  emitSubsets({
+    [lang]: [
+      ...subsets,
+      ...missing.map(createSubset),
+    ],
+  });
 }
 
-function updateSubsets(options: ListOption[]): { key: string; label: string }[] {
-  const subsets: { key: string; label: string }[] = [];
+function removeSubset(lang: string, index: number) {
+  emitSubsets({
+    [lang]: subsetsFor(lang).filter((_, idx) => idx !== index),
+  });
+}
 
-  for (let mask = 1; mask < (2 ** options.length); mask++) {
-    const selected: ListOption[] = [];
-    for (let i = 0; i < options.length; i++) {
-      if ((mask & (1 << i)) !== 0)
-        selected.push(options[i]);
-    }
+function updateSubsetFoodCode(lang: string, index: number, code: string | null) {
+  emitSubsets({
+    [lang]: subsetsFor(lang).map((subset, idx) => idx === index
+      ? {
+          ...subset,
+          action: {
+            ...subset.action,
+            params: { ...subset.action.params, code: code ?? '' },
+          },
+        }
+      : subset),
+  });
+}
 
-    if (selected.length > 1 && selected.some(option => option.exclusive))
-      continue;
+function refreshSubsets() {
+  const patch: Partial<LocaleUpdateFoodSubsets> = {};
+  let removedConfigured = 0;
 
-    subsets.push({
-      key: updateFoodSubsetKey(selected.map(option => option.value)),
-      label: selected.map(option => option.label).join(', '),
-    });
+  for (const [lang, subsets] of Object.entries(subsetsByLanguage.value)) {
+    const options = props.options[lang];
+    const kept = options
+      ? subsets.filter(subset => isValidUpdateFoodSubset(subset.options, options))
+      : [];
+
+    removedConfigured += subsets
+      .filter(subset => !kept.includes(subset) && isUpdateFoodActionConfigured(subset.action))
+      .length;
+    patch[lang] = options ? kept : undefined;
   }
 
-  return subsets;
+  if (removedConfigured) {
+    pendingRefresh.value = { patch, removedConfigured };
+    refreshSubsetsDialog.value = true;
+    return;
+  }
+
+  emitSubsets(patch);
+  subsetsStale.value = false;
+}
+
+function confirmRefreshSubsets() {
+  if (!pendingRefresh.value)
+    return;
+
+  emitSubsets(pendingRefresh.value.patch);
+  pendingRefresh.value = undefined;
+  subsetsStale.value = false;
 }
 </script>
 

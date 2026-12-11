@@ -17,6 +17,7 @@ export * from './select-list-props';
 export { default as SliderSettings } from './slider-settings.vue';
 export * from './timer-picker-props';
 export { default as TimePickerSettings } from './timer-picker-settings.vue';
+export { default as UpdateFoodSubsetDialog } from './update-food-subset-dialog.vue';
 export * from './use-base-prompt';
 export * from './use-multiple';
 export { default as YoutubeVideo } from './youtube-video.vue';
