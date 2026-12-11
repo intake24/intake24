@@ -6,6 +6,7 @@ on:
     paths:
       - 'apps/docs/**'
       - 'packages/common/src/contracts/**'
+      - 'packages/i18n/src/*/en/*.json'
 
 permissions:
   contents: write
