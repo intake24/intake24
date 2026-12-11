@@ -390,7 +390,7 @@
     "more": "More",
     "less": "Less",
     "accessible": {
-      "enterWholeNumber": "Enter a whole number",
+      "description": "Please select or enter the amount",
       "invalidNumber": "Value must be from {min} to {max}"
     }
   },
@@ -487,11 +487,11 @@
     },
     "accessible": {
       "description": {
-        "min": "If you had less than the portion, please select the amount below",
-        "max": "If you had more than the portion, please select the amount below"
+        "min": "If you had less than the portion, please select or enter the amount",
+        "max": "If you had more than the portion, please select or enter the amount"
       },
       "selectedPortion": "Selected portion {portion}",
-      "total": "I had {quantity} of the selected portion"
+      "total": "I had {quantity} of the selected portion ({weight} g)"
     }
   },
   "cereal": {

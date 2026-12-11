@@ -33,6 +33,7 @@ import type { PropType } from 'vue';
 
 import type { Prompts } from '@intake24/common/prompts';
 
+import { quantityCards } from '@intake24/common/prompts';
 import { useI18n } from '@intake24/ui';
 
 import { LinkedQuantity, useBasePrompt } from '../partials';
@@ -54,9 +55,9 @@ const props = defineProps({
 
 const emit = defineEmits(['update:options']);
 const { i18n } = useI18n();
-const quantityCardStyles = (['classic', 'accessible'] as const).map(item => ({
-  title: i18n.t(`survey-schemes.prompts.quantityCard.${item}`),
-  value: item,
+const quantityCardStyles = quantityCards.map(value => ({
+  title: i18n.t(`survey-schemes.prompts.quantityCard.${value}`),
+  value,
 }));
 
 const { update } = useBasePrompt(props, { emit });

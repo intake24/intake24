@@ -101,9 +101,9 @@
         :confirm="false"
         :description="accessibleActiveWeightFactor"
         label-key="prompts.asServed.accessible.total"
-        :max="isMinPortionSelected ? 1 : maxPortionQuantity"
+        :label-weight="adjustedWeight"
+        :max="isMaxPortionSelected ? maxPortionQuantity : 1"
         :min="isMinPortionSelected ? 0.25 : 1"
-        :show-input-label="!isMinPortionSelected"
         @update:valid="portionQuantityValid = $event"
       />
     </v-row>
@@ -171,6 +171,7 @@ const emit = defineEmits(['confirm', 'update:modelValue']);
 const { i18n: { t } } = useI18n();
 
 const denominator = 4;
+const maxMultiplier = 5;
 const objectIdx = ref<number | undefined>(undefined);
 const portionQuantityValid = ref(true);
 
@@ -214,26 +215,31 @@ function lessWeightFactor(show: boolean, weight: number, modelValue?: number): W
   };
 }
 
+function maxMoreNumerator(weight: number) {
+  const limit = denominator * maxMultiplier;
+
+  if (!props.maxWeight)
+    return limit;
+
+  let numerator = denominator;
+  while (
+    ((numerator + 1) / denominator) * weight < props.maxWeight
+    && numerator < limit
+  ) {
+    numerator += 1;
+  }
+
+  return numerator;
+}
+
 function moreWeightFactor(show: boolean, weight: number, modelValue?: number): WeightFactorProps {
   let minNumerator = denominator + 1;
-  let maxNumerator = denominator * 5;
+  let maxNumerator = maxMoreNumerator(weight);
 
-  if (props.maxWeight) {
-    if ((minNumerator / denominator) * weight >= props.maxWeight) {
-      minNumerator = denominator;
-      maxNumerator = denominator;
-      modelValue = denominator;
-    }
-    else {
-      maxNumerator = denominator;
-
-      while (
-        ((maxNumerator + 1) / denominator) * weight < props.maxWeight
-        && maxNumerator <= denominator * 5
-      ) {
-        maxNumerator += 1;
-      }
-    }
+  if (props.maxWeight && (minNumerator / denominator) * weight >= props.maxWeight) {
+    minNumerator = denominator;
+    maxNumerator = denominator;
+    modelValue = denominator;
   }
 
   return {
@@ -304,18 +310,21 @@ const portionQuantity = computed<number>({
   get: () => weightFactor.value,
   set: value => updateWeightFactor(Math.round(value * denominator)),
 });
+
 const maxPortionQuantity = computed(() => {
   if (objectIdx.value === undefined || !asServedData.value)
-    return 1;
+    throw new Error('maxPortionQuantity was read before a portion was selected');
 
-  const weight = asServedData.value?.images.at(objectIdx.value)?.weight;
-  if (!weight)
-    return 1;
-  const max = props.maxWeight === undefined
-    ? 5
-    : props.maxWeight / weight;
+  const { weight } = asServedData.value.images[objectIdx.value];
+  return maxMoreNumerator(weight) / denominator;
+});
 
-  return Math.max(0.25, Math.floor(max * denominator) / denominator);
+const adjustedWeight = computed(() => {
+  if (objectIdx.value === undefined || !asServedData.value)
+    throw new Error('adjustedWeight was read before a portion was selected');
+
+  const { weight } = asServedData.value.images[objectIdx.value];
+  return Math.round(weight * portionQuantity.value);
 });
 
 function initSelection() {
@@ -408,8 +417,12 @@ function updateWeightFactor(value: number) {
 };
 
 function isSelected(idx: number) {
-  if (isLessWeightFactorActive.value || isMoreWeightFactorActive.value)
+  if (
+    props.selectorStyle === 'classic'
+    && (isLessWeightFactorActive.value || isMoreWeightFactorActive.value)
+  ) {
     return false;
+  }
 
   return idx === objectIdx.value;
 };
@@ -429,7 +442,7 @@ function update() {
   const state: SelectedAsServedImage = {
     asServedSetId: props.asServedSetId,
     index: objectIdx.value,
-    weight: asServedData.value.images[objectIdx.value].weight * weightFactor.value,
+    weight: adjustedWeight.value,
     imageUrl: asServedData.value.images[objectIdx.value].mainImageUrl,
   };
 

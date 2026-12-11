@@ -59,6 +59,7 @@ import type { Prompts } from '@intake24/common/prompts';
 
 import { defineComponent } from 'vue';
 
+import { quantityCards } from '@intake24/common/prompts';
 import { useI18n } from '@intake24/ui';
 
 import { CounterSettings, ImageMapSettings, SliderSettings, useBasePrompt, useMultiple } from '../partials';
@@ -99,9 +100,9 @@ export default defineComponent({
     const { update } = useBasePrompt(props, ctx);
     const { multipleItems, updateMultiple } = useMultiple(props, ctx);
     const { i18n } = useI18n();
-    const quantityCardStyles = (['classic', 'accessible'] as const).map(item => ({
-      title: i18n.t(`survey-schemes.prompts.quantityCard.${item}`),
-      value: item,
+    const quantityCardStyles = quantityCards.map(value => ({
+      title: i18n.t(`survey-schemes.prompts.quantityCard.${value}`),
+      value,
     }));
 
     return {

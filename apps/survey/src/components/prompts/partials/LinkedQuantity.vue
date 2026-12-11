@@ -93,11 +93,15 @@ const quantityCardComponent = computed(() => {
   if (
     props.prompt.component !== 'guide-image-prompt'
     && props.prompt.component !== 'standard-portion-prompt'
+    && props.prompt.component !== 'as-served-prompt'
   ) {
     return QuantityCard;
   }
 
-  if (props.prompt.quantityCard === 'accessible') {
+  if (
+    ((props.prompt.component === 'guide-image-prompt' || props.prompt.component === 'standard-portion-prompt') && (props.prompt?.quantityCard === 'accessible'))
+    || (props.prompt.component === 'as-served-prompt' && props.prompt?.asServedStyle === 'accessible')
+  ) {
     return QuantityCardAccessible;
   }
 

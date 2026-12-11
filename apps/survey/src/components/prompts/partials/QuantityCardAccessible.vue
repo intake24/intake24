@@ -2,14 +2,14 @@
   <v-row justify="center">
     <v-col cols="auto">
       <div class="d-flex flex-column align-center">
-        <div v-if="showAll" class="pa-2">
-          <v-btn block @click.stop="setAll">
+        <div v-if="showAll" class="pa-2 mb-2">
+          <v-btn block color="primary" variant="tonal" @click.stop="setAll">
             {{ $t('prompts.linkedAmount.all') }}
           </v-btn>
         </div>
 
-        <p v-if="description" class="mb-2 pb-1 text-body-1">
-          {{ description }}
+        <p v-if="resolvedDescription" class="pb-1 text-body-1">
+          {{ resolvedDescription }}
         </p>
 
         <v-number-input
@@ -21,10 +21,11 @@
           control-variant="hidden"
           :error-messages="inputError"
           hide-details="auto"
-          :label="whole && showInputLabel ? $t('prompts.quantity.accessible.enterWholeNumber') : undefined"
           :readonly="!whole"
           variant="outlined"
           @blur="onBlur"
+          @keydown.down.capture.prevent.stop="changeValue(-stepSize)"
+          @keydown.up.capture.prevent.stop="changeValue(stepSize)"
         >
           <template #append-inner>
             <span
@@ -57,11 +58,11 @@
         <label
           v-if="labelKey"
           :id="inputLabelId"
-          class="mt-2 text-body-1"
+          class="mt-3 pt-1 text-body-1"
           :class="{ 'quantity-label--hidden': !isQuantityValid }"
           :for="inputId"
         >
-          {{ $t(labelKey, { quantity: quantitySummary }) }}
+          {{ $t(labelKey, { quantity: quantitySummary, weight: labelWeight }) }}
         </label>
 
         <p aria-atomic="true" aria-live="polite" class="sr-only" role="status">
@@ -118,23 +119,25 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
-  showInputLabel: {
-    type: Boolean,
-    default: true,
-  },
   labelKey: {
     type: String,
     default: '',
   },
+  labelWeight: {
+    type: Number,
+    default: undefined,
+  },
   description: {
     type: String,
-    default: '',
+    default: undefined,
   },
 });
 
 const emit = defineEmits(['update:modelValue', 'update:confirmed', 'update:valid']);
 
 const { i18n: { t } } = useI18n();
+
+const resolvedDescription = computed(() => props.description ?? t('prompts.quantity.accessible.description'));
 
 const currentValue = defineModel('modelValue', { type: Number, default: 1 });
 
@@ -275,7 +278,7 @@ watch(currentValue, (value) => {
 });
 </script>
 
-<style>
+<style lang="scss" scoped>
 .quantity-field {
   width: 260px;
   max-width: 100%;
@@ -293,11 +296,11 @@ watch(currentValue, (value) => {
   pointer-events: none;
 }
 
-.quantity-field .v-field--appended {
+.quantity-field :deep(.v-field--appended) {
   padding-inline-end: 0;
 }
 
-.quantity-field input {
+.quantity-field :deep(input) {
   font-size: 2.5rem;
   text-align: center;
 }
