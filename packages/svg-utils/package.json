@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "svg-parser": "^2.1.0",
-    "svgpath": "^2.6.0"
+    "svgpath": "^2.7.2"
   },
   "devDependencies": {
     "@types/svg-parser": "^2.0.6"
