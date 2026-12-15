@@ -35,7 +35,7 @@
               :rules="[inputTooLog(64)]"
             >
               <template #item="{ item, props }">
-                <v-list-item v-bind="props" :title="translate(item.name)">
+                <v-list-item v-bind="props" :title="translate(item.name)" :variant="item.id ? 'text' : 'plain'">
                   <template #append>
                     <v-chip
                       v-if="item.time"
