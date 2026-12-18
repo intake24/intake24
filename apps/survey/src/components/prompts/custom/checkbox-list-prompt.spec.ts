@@ -65,10 +65,16 @@ const subsets: UpdateFoodSubset[] = [
   },
 ];
 
-function mountPrompt(selected: string[]) {
+function mountPrompt(selected: string[], target: 'food' | 'meal' = 'food') {
   return shallowMount(CheckboxListPrompt, {
     props: {
-      food: { id: 'food-1' } as never,
+      ...(target === 'food'
+        ? {
+            food: { id: 'food-1' } as never,
+          }
+        : {
+            meal: { id: 'meal-1' } as never,
+          }),
       modelValue: selected,
       prompt: {
         id: 'checkbox-list-prompt',
@@ -89,7 +95,15 @@ function mountPrompt(selected: string[]) {
     },
     global: {
       stubs: {
-        CardLayout: { template: '<div><slot /><slot name="actions" /></div>' },
+        CardLayout: {
+          emits: ['action'],
+          template: `<div>
+            <button class="layout-next" @click="$emit('action', 'next')" />
+            <button class="layout-add-meal" @click="$emit('action', 'addMeal')" />
+            <slot />
+            <slot name="actions" />
+          </div>`,
+        },
         Next: {
           props: ['disabled'],
           emits: ['click'],
@@ -115,8 +129,41 @@ describe('checkbox list prompt', () => {
         'updateFood',
         'food-1',
         { code: 'FOOD_AB' },
-        { selectedOption: 'b, a' },
       ],
+    ]);
+  });
+
+  it('applies a configured combination when next comes from the layout', async () => {
+    const wrapper = mountPrompt(['a', 'b']);
+
+    await wrapper.find('button.layout-next').trigger('click');
+
+    expect(wrapper.emitted('action')).toEqual([
+      [
+        'updateFood',
+        'food-1',
+        { code: 'FOOD_AB' },
+      ],
+    ]);
+  });
+
+  it('forwards other layout actions unchanged', async () => {
+    const wrapper = mountPrompt(['a', 'b']);
+
+    await wrapper.find('button.layout-add-meal').trigger('click');
+
+    expect(wrapper.emitted('action')).toEqual([
+      ['addMeal'],
+    ]);
+  });
+
+  it('dispatches next for a configured combination without a food', async () => {
+    const wrapper = mountPrompt(['a', 'b'], 'meal');
+
+    await wrapper.find('button.next').trigger('click');
+
+    expect(wrapper.emitted('action')).toEqual([
+      ['next'],
     ]);
   });
 
@@ -139,14 +186,7 @@ describe('checkbox list prompt', () => {
     await wrapper.find('button.next').trigger('click');
 
     expect(wrapper.emitted('action')).toEqual([
-      [
-        'next',
-        undefined,
-        undefined,
-        {
-          selectedOption: selected.join(', '),
-        },
-      ],
+      ['next'],
     ]);
   });
 });

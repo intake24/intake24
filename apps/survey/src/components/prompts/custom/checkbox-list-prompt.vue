@@ -2,7 +2,7 @@
   <component
     :is="customPromptLayout"
     v-bind="{ food, meal, prompt, section, isValid }"
-    @action="action"
+    @action="layoutAction"
   >
     <v-card-text class="pt-2">
       <v-form ref="form" @submit.prevent>
@@ -129,17 +129,22 @@ function customAction() {
   );
   const selectedKey = updateFoodSubsetKey(knownValues);
   const subset = localeUpdateFoodSubsets.value.find(item => updateFoodSubsetKey(item.options) === selectedKey);
-  const tracking = {
-    selectedOption: state.value.join(', '),
-  };
 
-  if (subset && isUpdateFoodActionConfigured(subset.action)) {
-    const foodOrMealId = props.food?.id ?? props.meal?.id;
-    action(subset.action.type, foodOrMealId, subset.action.params, tracking);
+  if (props.food && subset && isUpdateFoodActionConfigured(subset.action)) {
+    action('updateFood', props.food.id, { code: subset.action.params.code });
+    return;
   }
-  else {
-    action('next', undefined, undefined, tracking);
+
+  action('next');
+}
+
+function layoutAction(...args: Parameters<typeof action>) {
+  if (args[0] === 'next') {
+    customAction();
+    return;
   }
+
+  action(...args);
 }
 
 watch(otherEnabled, (val) => {
