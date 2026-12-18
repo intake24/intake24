@@ -46,7 +46,7 @@
           </v-alert>
           <div class="d-flex flex-wrap gc-2 gr-2 my-4">
             <update-food-subset-dialog
-              :disabled="subsetsStale || isSubsetsLimitReached(lang)"
+              :disabled="subsetsStale || isSubsetsLimitReached(lang) || hasDuplicateOptionValues(options[lang])"
               :options="options[lang]"
               :subsets="subsetsFor(lang)"
               @add="addSubset(lang, $event)"
@@ -59,7 +59,10 @@
             </v-btn>
           </div>
           <template v-if="!subsetsStale">
-            <v-alert v-if="isSubsetsLimitReached(lang)" class="mb-4" density="compact" type="info">
+            <v-alert v-if="hasDuplicateOptionValues(options[lang])" class="mb-4" density="compact" type="warning">
+              {{ $t('survey-schemes.prompts.checkbox-list-prompt.duplicateOptionValues') }}
+            </v-alert>
+            <v-alert v-else-if="isSubsetsLimitReached(lang)" class="mb-4" density="compact" type="info">
               {{ $t('survey-schemes.prompts.checkbox-list-prompt.subsetsLimitReached', { limit: updateFoodSubsetsLimit }) }}
             </v-alert>
             <v-alert v-else-if="countUpdateFoodSubsets(options[lang]) > updateFoodSubsetsLimit" class="mb-4" density="compact" type="info">
@@ -143,7 +146,12 @@ import { computed, ref, watch } from 'vue';
 import { SelectResource } from '@intake24/admin/components/dialogs';
 import { LanguageSelector } from '@intake24/admin/components/forms';
 import { OptionsList } from '@intake24/admin/components/lists';
-import { countUpdateFoodSubsets, generateUpdateFoodSubsets, isValidUpdateFoodSubset } from '@intake24/admin/util';
+import {
+  countUpdateFoodSubsets,
+  generateUpdateFoodSubsets,
+  hasDuplicateOptionValues,
+  isValidUpdateFoodSubset,
+} from '@intake24/admin/util';
 import {
   isUpdateFoodActionConfigured,
   updateFoodCodePlaceholder,
@@ -229,8 +237,9 @@ function isSubsetsLimitReached(lang: string) {
 }
 
 function canAddAllSubsets(lang: string) {
-  const count = countUpdateFoodSubsets(props.options[lang]);
-  return count <= updateFoodSubsetsLimit && count > subsetsFor(lang).length;
+  const options = props.options[lang];
+  const count = countUpdateFoodSubsets(options);
+  return !hasDuplicateOptionValues(options) && count <= updateFoodSubsetsLimit && count > subsetsFor(lang).length;
 }
 
 function emitSubsets(patch: Partial<LocaleUpdateFoodSubsets>) {

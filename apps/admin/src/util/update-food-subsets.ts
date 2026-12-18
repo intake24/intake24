@@ -20,7 +20,14 @@ export function countUpdateFoodSubsets(options: ListOption[]) {
   return 2 ** inclusive - 1 + exclusive;
 }
 
+export function hasDuplicateOptionValues(options: ListOption[]) {
+  return new Set(options.map(option => option.value)).size !== options.length;
+}
+
 export function generateUpdateFoodSubsets(options: ListOption[]): string[][] {
+  if (hasDuplicateOptionValues(options))
+    throw new Error('Cannot generate subsets for options with duplicate values');
+
   const count = countUpdateFoodSubsets(options);
   if (count > updateFoodSubsetsLimit)
     throw new Error(`Cannot generate ${count} subsets, limit is ${updateFoodSubsetsLimit}`);

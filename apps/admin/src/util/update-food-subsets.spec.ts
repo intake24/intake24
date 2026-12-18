@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 import { updateFoodSubsetKey, updateFoodSubsetsLimit } from '@intake24/common/prompts';
 
-import { countUpdateFoodSubsets, generateUpdateFoodSubsets, isValidUpdateFoodSubset } from './update-food-subsets';
+import {
+  countUpdateFoodSubsets,
+  generateUpdateFoodSubsets,
+  hasDuplicateOptionValues,
+  isValidUpdateFoodSubset,
+} from './update-food-subsets';
 
 function option(value: string, exclusive = false): ListOption {
   return { label: `label-${value}`, value, exclusive };
@@ -105,5 +110,33 @@ describe('generateUpdateFoodSubsets', () => {
     const options = Array.from({ length: 6 }, (_, idx) => option(`${idx}`));
 
     expect(() => generateUpdateFoodSubsets(options)).toThrow();
+  });
+
+  it('should throw when option values are duplicated', () => {
+    expect(() => generateUpdateFoodSubsets([
+      option('a'),
+      option('a'),
+    ])).toThrow();
+  });
+});
+
+describe('hasDuplicateOptionValues', () => {
+  it('should detect duplicate option values', () => {
+    expect(hasDuplicateOptionValues([
+      option('a'),
+      option('b'),
+      option('a', true),
+    ])).toBe(true);
+  });
+
+  it('should accept unique option values', () => {
+    expect(hasDuplicateOptionValues([
+      option('a'),
+      option('b'),
+    ])).toBe(false);
+  });
+
+  it('should accept an empty option list', () => {
+    expect(hasDuplicateOptionValues([])).toBe(false);
   });
 });
