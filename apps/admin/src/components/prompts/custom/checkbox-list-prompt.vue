@@ -16,6 +16,12 @@
       :rules="subsetsStaleRules"
       validate-on="invalid-input"
     />
+    <v-input
+      class="mb-2"
+      :model-value="isGrouped && hasSubsets"
+      :rules="groupedSubsetsRules"
+      validate-on="invalid-input"
+    />
     <language-selector
       border
       :default="[]"
@@ -35,11 +41,15 @@
         <v-switch
           class="mt-3"
           density="compact"
+          :disabled="isGrouped && !showUpdateFoodActions"
           hide-details="auto"
           :label="$t('survey-schemes.prompts.checkbox-list-prompt.toggleUpdateFood')"
           :model-value="showUpdateFoodActions"
           @update:model-value="toggleUpdateFoodActions"
         />
+        <v-alert v-if="isGrouped" class="mt-3" density="compact" type="error">
+          {{ $t('survey-schemes.prompts.checkbox-list-prompt.groupedPrompt') }}
+        </v-alert>
         <template v-if="showUpdateFoodActions">
           <v-alert v-if="isNonFoodSection" class="mt-3" density="compact" type="warning">
             {{ $t('survey-schemes.prompts.checkbox-list-prompt.nonFoodSection') }}
@@ -178,6 +188,9 @@ const props = defineProps({
   section: {
     type: String as PropType<PromptSection>,
   },
+  group: {
+    type: String as PropType<string | null>,
+  },
 });
 
 const emit = defineEmits(['update:options']);
@@ -192,6 +205,10 @@ const subsetsByLanguage = computed(() => Object.fromEntries(
     .filter((entry): entry is [string, UpdateFoodSubset[]] => entry[1] !== undefined),
 ));
 const hasSubsets = computed(() => Object.values(subsetsByLanguage.value).some(subsets => subsets.length > 0));
+const isGrouped = computed(() => !!props.group);
+const groupedSubsetsRules = [
+  (blocked: boolean) => !blocked || t('survey-schemes.prompts.checkbox-list-prompt.groupedPromptSubsets'),
+];
 const isNonFoodSection = computed(() =>
   !!props.section && !(foodSections as readonly PromptSection[]).includes(props.section),
 );

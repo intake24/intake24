@@ -722,6 +722,8 @@
       "subsetExists": "Ce sous-ensemble existe déjà.",
       "duplicateOptionValues": "Les valeurs des options doivent être uniques avant de pouvoir ajouter des sous-ensembles.",
       "nonFoodSection": "La mise à jour de l'aliment ne fonctionne que dans les sections d'aliments. Dans cette section, les sélections correspondantes passent à l'invite suivante sans modifier aucun aliment.",
+      "groupedPrompt": "La mise à jour de l'aliment n'est pas disponible pour les invites d'un groupe. Retirez le groupe de l'invite pour l'utiliser.",
+      "groupedPromptSubsets": "Les sous-ensembles de mise à jour de l'aliment ne sont pas pris en charge pour les invites d'un groupe. Désactivez la mise à jour de l'aliment ou retirez le groupe de l'invite avant d'enregistrer.",
       "subsetsLimitReached": "La limite de {limit} sous-ensembles a été atteinte.",
       "subsetsStale": "Les sous-ensembles ne correspondent plus aux options. Actualisez les sous-ensembles avant de les modifier ou d'enregistrer l'invite.",
       "refreshSubsets": "Actualiser les sous-ensembles de mise à jour des aliments",

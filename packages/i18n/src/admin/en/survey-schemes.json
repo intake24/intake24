@@ -726,6 +726,8 @@
       "subsetExists": "This subset already exists.",
       "duplicateOptionValues": "Option values must be unique before subsets can be added.",
       "nonFoodSection": "Update food only works in food sections. In this section, matching selections continue to the next prompt without changing any food.",
+      "groupedPrompt": "Update food is not available for prompts in a group. Clear the prompt group to use it.",
+      "groupedPromptSubsets": "Update food subsets are not supported for prompts in a group. Turn off update food or clear the prompt group before saving.",
       "subsetsLimitReached": "The limit of {limit} subsets has been reached.",
       "subsetsStale": "Subsets no longer match the options. Refresh the subsets before editing them or saving the prompt.",
       "refreshSubsets": "Refresh subsets",
