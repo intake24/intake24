@@ -73,7 +73,7 @@ async function updatePrompts(queryInterface, transaction, callback) {
   const { QueryTypes } = queryInterface.sequelize;
 
   const schemes = await queryInterface.sequelize.query(
-    'SELECT id, prompts FROM survey_schemes;',
+    'SELECT id, prompts FROM survey_schemes FOR UPDATE;',
     { type: QueryTypes.SELECT, transaction },
   );
 
@@ -96,7 +96,7 @@ async function updatePrompts(queryInterface, transaction, callback) {
   }
 
   const surveys = await queryInterface.sequelize.query(
-    'SELECT id, survey_scheme_overrides FROM surveys;',
+    'SELECT id, survey_scheme_overrides FROM surveys FOR UPDATE;',
     { type: QueryTypes.SELECT, transaction },
   );
 
@@ -115,6 +115,29 @@ async function updatePrompts(queryInterface, transaction, callback) {
         replacements: {
           id,
           overrides: JSON.stringify(next),
+        },
+        transaction,
+      },
+    );
+  }
+
+  const templates = await queryInterface.sequelize.query(
+    'SELECT id, prompt FROM survey_scheme_prompts FOR UPDATE;',
+    { type: QueryTypes.SELECT, transaction },
+  );
+
+  for (const { id, prompt } of templates) {
+    const next = callback(prompt);
+    if (JSON.stringify(next) === JSON.stringify(prompt))
+      continue;
+
+    await queryInterface.sequelize.query(
+      'UPDATE survey_scheme_prompts SET prompt = :prompt WHERE id = :id;',
+      {
+        type: QueryTypes.UPDATE,
+        replacements: {
+          id,
+          prompt: JSON.stringify(next),
         },
         transaction,
       },
