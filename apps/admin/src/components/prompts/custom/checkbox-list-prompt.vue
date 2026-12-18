@@ -41,6 +41,9 @@
           @update:model-value="toggleUpdateFoodActions"
         />
         <template v-if="showUpdateFoodActions">
+          <v-alert v-if="isNonFoodSection" class="mt-3" density="compact" type="warning">
+            {{ $t('survey-schemes.prompts.checkbox-list-prompt.nonFoodSection') }}
+          </v-alert>
           <v-alert v-if="subsetsStale" class="mt-3" type="warning">
             {{ $t('survey-schemes.prompts.checkbox-list-prompt.subsetsStale') }}
           </v-alert>
@@ -140,6 +143,7 @@
 import type { PropType } from 'vue';
 
 import type { LocaleUpdateFoodSubsets, UpdateFoodSubset } from '@intake24/common/prompts';
+import type { PromptSection } from '@intake24/common/surveys';
 
 import { computed, ref, watch } from 'vue';
 
@@ -152,6 +156,7 @@ import {
   updateFoodSubsetKey,
   updateFoodSubsetsLimit,
 } from '@intake24/common/prompts';
+import { foodSections } from '@intake24/common/surveys';
 import { ConfirmDialog, useI18n } from '@intake24/ui';
 
 import { selectListProps, UpdateFoodSubsetDialog, useBasePrompt } from '../partials';
@@ -170,6 +175,9 @@ const props = defineProps({
     type: Object as PropType<LocaleUpdateFoodSubsets>,
     required: true,
   },
+  section: {
+    type: String as PropType<PromptSection>,
+  },
 });
 
 const emit = defineEmits(['update:options']);
@@ -184,6 +192,9 @@ const subsetsByLanguage = computed(() => Object.fromEntries(
     .filter((entry): entry is [string, UpdateFoodSubset[]] => entry[1] !== undefined),
 ));
 const hasSubsets = computed(() => Object.values(subsetsByLanguage.value).some(subsets => subsets.length > 0));
+const isNonFoodSection = computed(() =>
+  !!props.section && !(foodSections as readonly PromptSection[]).includes(props.section),
+);
 
 const showUpdateFoodActions = ref(hasSubsets.value);
 const optionsChanged = ref(false);
