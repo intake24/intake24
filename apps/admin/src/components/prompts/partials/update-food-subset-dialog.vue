@@ -55,7 +55,7 @@ import type { PropType } from 'vue';
 import type { UpdateFoodSubset } from '@intake24/common/prompts';
 import type { ListOption } from '@intake24/common/types';
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { updateFoodSubsetKey } from '@intake24/common/prompts';
 
@@ -94,8 +94,12 @@ function select(option: ListOption) {
     selected.value = [option.value];
 }
 
+watch(dialog, (open) => {
+  if (!open)
+    selected.value = [];
+});
+
 function close() {
-  selected.value = [];
   dialog.value = false;
 }
 
