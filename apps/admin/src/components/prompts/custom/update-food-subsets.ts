@@ -1,6 +1,7 @@
+import type { UpdateFoodSubset } from '@intake24/common/prompts';
 import type { ListOption } from '@intake24/common/types';
 
-import { updateFoodSubsetsLimit } from '@intake24/common/prompts';
+import { updateFoodSubsetKey, updateFoodSubsetsLimit } from '@intake24/common/prompts';
 
 export function isValidUpdateFoodSubset(values: string[], options: ListOption[]) {
   if (!values.length || new Set(values).size !== values.length)
@@ -11,6 +12,19 @@ export function isValidUpdateFoodSubset(values: string[], options: ListOption[])
     return false;
 
   return selected.length === 1 || selected.every(option => !option!.exclusive);
+}
+
+export function keepValidUpdateFoodSubsets<T extends Pick<UpdateFoodSubset, 'options'>>(subsets: T[], options: ListOption[]) {
+  const keys = new Set<string>();
+
+  return subsets.filter((subset) => {
+    const key = updateFoodSubsetKey(subset.options);
+    if (keys.has(key) || !isValidUpdateFoodSubset(subset.options, options))
+      return false;
+
+    keys.add(key);
+    return true;
+  });
 }
 
 export function countUpdateFoodSubsets(options: ListOption[]) {

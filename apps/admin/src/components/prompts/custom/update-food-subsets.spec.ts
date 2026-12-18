@@ -9,6 +9,7 @@ import {
   generateUpdateFoodSubsets,
   hasDuplicateOptionValues,
   isValidUpdateFoodSubset,
+  keepValidUpdateFoodSubsets,
 } from './update-food-subsets';
 
 function option(value: string, exclusive = false): ListOption {
@@ -117,6 +118,76 @@ describe('generateUpdateFoodSubsets', () => {
       option('a'),
       option('a'),
     ])).toThrow();
+  });
+});
+
+describe('keepValidUpdateFoodSubsets', () => {
+  const options = [
+    option('a'),
+    option('b'),
+    option('none', true),
+  ];
+
+  it('should keep valid unique subsets in order', () => {
+    const subsets = [
+      {
+        options: ['b'],
+      },
+      {
+        options: ['a', 'b'],
+      },
+      {
+        options: ['none'],
+      },
+    ];
+
+    expect(keepValidUpdateFoodSubsets(subsets, options)).toEqual(subsets);
+  });
+
+  it('should drop invalid subsets', () => {
+    const subsets = [
+      {
+        options: ['a'],
+      },
+      {
+        options: ['a', 'none'],
+      },
+      {
+        options: ['missing'],
+      },
+    ];
+
+    expect(keepValidUpdateFoodSubsets(subsets, options)).toEqual([
+      {
+        options: ['a'],
+      },
+    ]);
+  });
+
+  it('should keep only the first subset of an order-insensitive duplicate', () => {
+    const first = {
+      options: ['a', 'b'],
+      id: 1,
+    };
+    const subsets = [
+      first,
+      {
+        options: ['b', 'a'],
+        id: 2,
+      },
+    ];
+
+    expect(keepValidUpdateFoodSubsets(subsets, options)).toEqual([first]);
+  });
+
+  it('should return the kept subset objects unchanged', () => {
+    const subsets = [
+      {
+        options: ['a'],
+      },
+    ];
+
+    expect(keepValidUpdateFoodSubsets(subsets, options)[0]).toBe(subsets[0]);
   });
 });
 

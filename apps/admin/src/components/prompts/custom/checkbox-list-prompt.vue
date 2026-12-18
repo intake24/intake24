@@ -72,7 +72,7 @@
           <v-list v-if="subsetsFor(lang).length" class="list-border" density="compact">
             <v-list-item
               v-for="(subset, idx) in subsetsFor(lang)"
-              :key="updateFoodSubsetKey(subset.options)"
+              :key="`${idx}-${updateFoodSubsetKey(subset.options)}`"
               :ripple="false"
             >
               <div class="d-flex flex-column gr-2 pa-2">
@@ -147,12 +147,6 @@ import { SelectResource } from '@intake24/admin/components/dialogs';
 import { LanguageSelector } from '@intake24/admin/components/forms';
 import { OptionsList } from '@intake24/admin/components/lists';
 import {
-  countUpdateFoodSubsets,
-  generateUpdateFoodSubsets,
-  hasDuplicateOptionValues,
-  isValidUpdateFoodSubset,
-} from '@intake24/admin/util';
-import {
   isUpdateFoodActionConfigured,
   updateFoodCodePlaceholder,
   updateFoodSubsetKey,
@@ -161,6 +155,12 @@ import {
 import { ConfirmDialog, useI18n } from '@intake24/ui';
 
 import { selectListProps, UpdateFoodSubsetDialog, useBasePrompt } from '../partials';
+import {
+  countUpdateFoodSubsets,
+  generateUpdateFoodSubsets,
+  hasDuplicateOptionValues,
+  keepValidUpdateFoodSubsets,
+} from './update-food-subsets';
 
 defineOptions({ name: 'CheckboxListPrompt' });
 
@@ -186,7 +186,15 @@ const subsetsByLanguage = computed(() => Object.fromEntries(
 const hasSubsets = computed(() => Object.values(subsetsByLanguage.value).some(subsets => subsets.length > 0));
 
 const showUpdateFoodActions = ref(hasSubsets.value);
-const subsetsStale = ref(hasInvalidSubsets());
+const optionsChanged = ref(false);
+const hasInvalidSubsets = computed(() => Object.entries(subsetsByLanguage.value).some(([lang, subsets]) => {
+  if (!subsets.length)
+    return false;
+
+  const options = props.options[lang];
+  return !options || keepValidUpdateFoodSubsets(subsets, options).length !== subsets.length;
+}));
+const subsetsStale = computed(() => optionsChanged.value || hasInvalidSubsets.value);
 const subsetsStaleRules = [
   (stale: boolean) => !stale || t('survey-schemes.prompts.checkbox-list-prompt.subsetsStale'),
 ];
@@ -211,16 +219,8 @@ const optionsFingerprint = computed(() =>
 
 watch(optionsFingerprint, () => {
   if (hasSubsets.value)
-    subsetsStale.value = true;
+    optionsChanged.value = true;
 });
-
-function hasInvalidSubsets() {
-  return Object.entries(subsetsByLanguage.value).some(([lang, subsets]) => {
-    const options = props.options[lang];
-    return subsets.length > 0
-      && (!options || subsets.some(subset => !isValidUpdateFoodSubset(subset.options, options)));
-  });
-}
 
 function subsetsFor(lang: string) {
   return subsetsByLanguage.value[lang] ?? [];
@@ -273,7 +273,7 @@ function toggleUpdateFoodActions(enable: boolean | null) {
 function confirmDisableUpdateFoodActions() {
   emitSubsets(Object.fromEntries(Object.keys(subsetsByLanguage.value).map(lang => [lang, undefined])));
   showUpdateFoodActions.value = false;
-  subsetsStale.value = false;
+  optionsChanged.value = false;
 }
 
 function addSubset(lang: string, values: string[]) {
@@ -331,7 +331,7 @@ function refreshSubsets() {
   for (const [lang, subsets] of Object.entries(subsetsByLanguage.value)) {
     const options = props.options[lang];
     const kept = options
-      ? subsets.filter(subset => isValidUpdateFoodSubset(subset.options, options))
+      ? keepValidUpdateFoodSubsets(subsets, options)
       : [];
 
     removedConfigured += subsets
@@ -347,7 +347,7 @@ function refreshSubsets() {
   }
 
   emitSubsets(patch);
-  subsetsStale.value = false;
+  optionsChanged.value = false;
 }
 
 function confirmRefreshSubsets() {
@@ -356,7 +356,7 @@ function confirmRefreshSubsets() {
 
   emitSubsets(pendingRefresh.value.patch);
   pendingRefresh.value = undefined;
-  subsetsStale.value = false;
+  optionsChanged.value = false;
 }
 </script>
 
