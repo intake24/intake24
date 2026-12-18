@@ -198,8 +198,10 @@ const emit = defineEmits(['update:options']);
 const { i18n: { t } } = useI18n();
 const { update, updateLanguage } = useBasePrompt(props, { emit });
 
-// prompt-selector deep-merges every emitted patch, so a language is removed by emitting `undefined`
-// for it, and the key stays in props with that value until the prompt is saved.
+// prompt-selector deep-merges every emitted patch (omitted keys are kept, arrays are replaced), so a
+// language is removed by emitting `undefined`, which stays in props until the prompt is saved.
+// The respondent API merges survey overrides into scheme prompts the same way, so clearing subsets
+// emits `[]` to replace inherited ones rather than removing the language.
 const subsetsByLanguage = computed(() => Object.fromEntries(
   Object.entries(props.updateFoodActions as Partial<LocaleUpdateFoodSubsets>)
     .filter((entry): entry is [string, UpdateFoodSubset[]] => entry[1] !== undefined),
@@ -299,7 +301,7 @@ function toggleUpdateFoodActions(enable: boolean | null) {
 }
 
 function confirmDisableUpdateFoodActions() {
-  emitSubsets(Object.fromEntries(Object.keys(subsetsByLanguage.value).map(lang => [lang, undefined])));
+  emitSubsets(Object.fromEntries(Object.keys(subsetsByLanguage.value).map(lang => [lang, []])));
   showUpdateFoodActions.value = false;
   optionsChanged.value = false;
 }
