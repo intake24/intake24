@@ -34,7 +34,7 @@ export class Intake24JsonPackageHandler implements PackageHandler {
       });
     }
 
-    const packageContents = await validateJsonFiles(this.extractedPath);
+    const packageContents = await validateJsonFiles(this.extractedPath, this.context.languageCodes);
 
     const targetLocales = new Set<string>();
 

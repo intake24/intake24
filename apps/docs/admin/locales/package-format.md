@@ -4,7 +4,7 @@
 
 # Food database package format (v2)
 
-The food database package format is a JSON-based zip archive used for both import and export of Intake24 food database data. It can contain locales, foods, categories, portion size support records, and the image files referenced by those portion size records.
+The food database package format is a zip archive of JSON files or Excel workbooks used for both import and export of Intake24 food database data. It can contain locales, foods, categories, portion size support records, and the image files referenced by those portion size records.
 
 Typical uses include:
 
@@ -14,31 +14,20 @@ Typical uses include:
 - sharing a food database with another Intake24 deployment or research team;
 - reviewing or transforming food database data outside Intake24 using standard JSON tooling.
 
-## Archive layout
+## Formats and versions {#formats}
 
-```
-package.json                  ← format metadata
-locales.json                  ← locale definitions
-foods.json                    ← foods, grouped by locale
-categories.json               ← categories, grouped by locale
-standard-units.json           ← standard units, grouped by locale
-portion-size/                 ← portion size estimation methods
-  as-served.json
-  guide-images.json
-  drinkware-sets.json
-  image-maps.json
-images/                       ← source image files (optional)
-```
+A package is a zip archive with a `package.json` file at its root and the data in one of two formats:
 
-`package.json`:
+- `json`: one JSON file per record type, see [JSON format](#format-json).
+- `xlsx`: Excel workbooks, convenient for editing in a spreadsheet, see [Excel (xlsx) format](#format-xlsx).
+
+`package.json` names the format and the package format version:
 
 ```json
-{ "version": "2.0", "format": "json" }
+{ "version": "2.1", "format": "json" }
 ```
 
-`version` identifies the package format version; the current version is `2.0` but may change in future releases. `format` is `json` or `xlsx`; this page covers `json` only.
-
-Portion-size files only contain records actually referenced by the exported foods and categories — they are not a full dump of the database. `images/` is present only when image files were included in the export, and preserves the stored relative paths of the source images.
+The current version is `2.1` but may change in future releases. Packages with version `2.0` are still accepted on import. Both formats hold the same records with the same rules: an `xlsx` package is converted to JSON on import.
 
 ## Shared types
 
@@ -47,6 +36,10 @@ Locale translations are objects keyed by language ID:
 ```json
 { "en": "Milk", "cy": "Llaeth" }
 ```
+
+Where a translation is required, it must contain at least one non-empty value. Any language can provide it; `en` is not required.
+
+Every language ID used as a key, in any translation or localised option list, must exist in the system languages. A package that uses an unknown language ID is rejected during verification.
 
 Localised option lists are keyed by language ID. `en` is required; other languages are optional. Each entry has a display `label` and a typed `value`:
 
@@ -104,7 +97,28 @@ Field notes:
 - `reasonableAmount` is a gram threshold above which Intake24 treats the entered amount as implausibly large.
 - `useInRecipes` controls where the food may appear: `0` = both standalone and recipe ingredient (no restriction), `1` standalone only, `2` recipe ingredient only.
 
-## locales.json {#format-locales}
+## JSON format {#format-json}
+
+### Archive layout {#archive-layout}
+
+```
+package.json                  ← format metadata
+locales.json                  ← locale definitions
+foods.json                    ← foods, grouped by locale
+categories.json               ← categories, grouped by locale
+standard-units.json           ← standard units, grouped by locale
+synonym-sets.json             ← synonym sets, grouped by locale
+portion-size/                 ← portion size estimation methods
+  as-served.json
+  guide-images.json
+  drinkware-sets.json
+  image-maps.json
+images/                       ← source image files (optional)
+```
+
+Portion-size files only contain records actually referenced by the exported foods and categories — they are not a full dump of the database. `images/` is present only when image files were included in the export, and preserves the stored relative paths of the source images.
+
+### locales.json {#format-locales}
 
 `locales.json` lists the locales included in the package. A locale represents a regional or study-specific food database variant — it combines language settings with a food list and category tree.
 
@@ -134,7 +148,7 @@ Field notes:
 - `textDirection` is `ltr` for left-to-right scripts and `rtl` for right-to-left scripts such as Arabic.
 - `foodIndexLanguageBackendId` selects the language-specific search backend (stemming, phonetic matching). Defaults to `en` when absent.
 
-## foods.json {#format-foods}
+### foods.json {#format-foods}
 
 `foods.json` contains food records grouped by locale. A single file can carry food definitions for multiple locales.
 
@@ -169,7 +183,7 @@ Field notes:
 - `associatedFoods` are suggestions of foods commonly consumed together with this food, shown when this food is reported.
 - `brandNames` are free-text brand name strings associated with the food.
 
-### Associated foods
+#### Associated foods
 
 ```ts
 {
@@ -186,12 +200,12 @@ Field notes:
 Field notes:
 
 - `foodCode` and `categoryCode` are mutually exclusive. `foodCode` adds that food automatically when the respondent accepts the prompt. `categoryCode` prompts the respondent to pick a specific food from that category.
-- `promptText` is the question shown to the respondent.
-- `genericName` is the placeholder name displayed before the respondent makes a specific selection, for example `sauce` or `bread`.
+- `promptText` is the question shown to the respondent. Required, at least one non-empty translation.
+- `genericName` is the placeholder name displayed before the respondent makes a specific selection, for example `sauce` or `bread`. Required, at least one non-empty translation.
 - `linkAsMain` reverses which food is presented as the main item in the interface. By default the associated food is a sub-item.
 - `multiple` allows the respondent to select more than one food in response to this prompt.
 
-## categories.json {#format-categories}
+### categories.json {#format-categories}
 
 `categories.json` contains category records grouped by locale. Categories serve several purposes: they organise the food database for manual browsing; they carry inheritable attributes and portion size methods that are applied to child foods; and they group foods semantically for use in prompts such as associated food suggestions, sandwich builders, and study-specific questions like salt type selection.
 
@@ -219,7 +233,7 @@ Field notes:
 - `portionSize` on a category is inherited by child foods and categories that do not define their own methods. Inheritance is transitive — methods propagate down through the full category hierarchy — and can be overridden at any child category or individual food level.
 -
 
-## standard-units.json {#format-standard-units}
+### standard-units.json {#format-standard-units}
 
 `standard-units.json` contains standard unit records grouped by locale. Standard unit is a reference record that can be re-used with [`standard-unit` portion size method](/admin/locales/package-format#standard-portion).
 
@@ -237,25 +251,50 @@ The file is a JSON object where each key is a locale ID and each value is an arr
 
 Field notes:
 
-- `code` unique within locale, not globally, it is the key referenced in `name` column of portion size method standard unit record with `snake_case` conversion enforcement
+- `code` is unique within the locale, not globally. It is the key referenced by the `name` of the `standard-portion` method units. Codes are converted to `snake_case` on import and must stay unique after the conversion, for example `Large Cans` and `large_cans` clash.
 - `name` user friendly description
 - `icon` optional icon
-- `estimateIn` language-keyed object with translation strings
-- `howMany` language-keyed object with translation strings
+- `estimateIn` language-keyed object with translation strings. Required, at least one non-empty translation.
+- `howMany` language-keyed object with translation strings. Required, at least one non-empty translation.
+
+Version `2.0` packages may contain `null` translation values; these are dropped on import.
 
 Example:
 
 ```json
 {
-  "code": "cans_330ml",
-  "name": "Cans (330ml)",
-  "icon": null,
-  "estimateIn": {"en": "cans 330ml"},
-  "howMany": {"en": "How many 330ml cans"},
+  "LOCALE_ID": [
+    {
+      "code": "cans_330ml",
+      "name": "Cans (330ml)",
+      "icon": null,
+      "estimateIn": { "en": "cans 330ml" },
+      "howMany": { "en": "How many 330ml cans" }
+    }
+  ]
 }
 ```
 
-## Portion size methods
+### synonym-sets.json {#format-synonym-sets}
+
+`synonym-sets.json` contains synonym sets grouped by locale. A synonym set is a list of words that food search treats as equivalent, for example regional or alternative spellings.
+
+The file is a JSON object where each key is a locale ID and each value is an array of synonym sets. Each set is a non-empty array of non-empty words.
+
+Example:
+
+```json
+{
+  "LOCALE_ID": [
+    ["yaourt", "yogourt", "yoghourt"],
+    ["frites", "chips"]
+  ]
+}
+```
+
+Each entry must be a single word without spaces, so an entry such as `"pomme de terre"` is rejected.
+
+### Portion size methods
 
 Portion size methods describe how Intake24 prompts the respondent to estimate the amount consumed. They can be defined directly on a food or on a category for inheritance.
 
@@ -279,7 +318,7 @@ Field notes:
 - `conversionFactor` adjusts the weight derived from the portion size method before it is used in nutrient calculation. It is useful when the portion size images are not a perfect match for the food — for example, when a shared image set shows a heavier or denser variant of the same food.
 - `orderBy` controls the display order when a food has more than one method.
 
-### `as-served`
+#### `as-served`
 
 The respondent picks the photo that most closely matches the amount served from a sequence of weighed food images, then optionally does the same for leftovers.
 
@@ -299,7 +338,7 @@ Field notes:
 - `labels` controls whether weight labels are shown on the images.
 - `multiple` enables quantity selection for multiple identical portions.
 
-### `guide-image`
+#### `guide-image`
 
 A single annotated image with selectable outlined regions, for example different sizes of whole fruit or containers. The respondent picks the closest match then enters a quantity multiplier.
 
@@ -315,7 +354,7 @@ Field notes:
 - `guideImageId` references a record in `portion-size/guide-images.json`.
 - `labels` controls whether weight labels are shown alongside the regions.
 
-### `drink-scale`
+#### `drink-scale`
 
 Used for drinks. The respondent selects the type of drinkware, then marks the fill level on a scale overlay.
 
@@ -336,7 +375,7 @@ Field notes:
 - `skipFillLevel` omits the fill-level question entirely, useful for fixed-volume containers such as standard takeaway cups.
 - `multiple` enables quantity selection for multiple identical drinks.
 
-### `standard-portion`
+#### `standard-portion`
 
 Named standard units with fixed weight in grams, for example `slice` or `tablespoon`, instead of portion size images.
 
@@ -359,7 +398,7 @@ Field notes:
 - `omitFoodDescription` removes the food name from the prompt text for this unit, to avoid awkward constructions where the unit name echoes the food name — for example, "how many fillets of salmon fillet" or "how many rolls of white bread roll".
 - `inlineEstimateIn` and `inlineHowMany` override the predefined unit translation key with food-specific custom strings. Both must be provided together or both omitted.
 
-### `cereal`
+#### `cereal`
 
 Selects a bowl type, then estimates the amount using an as-served image sequence specific to that cereal style.
 
@@ -374,13 +413,13 @@ Field notes:
 
 - `type` selects the image set family: `hoop` for hoop-shaped cereals, `flake` for flakes, `rkris` for Rice Krispies-style puffed rice.
 
-### `milk-on-cereal`
+#### `milk-on-cereal`
 
 Estimates milk poured over cereal. Only applicable for sub-foods added to a cereal entry — for example via an associated food prompt. Reuses the bowl type already chosen by the `cereal` method on the parent food.
 
 Additional field: `labels?: boolean`.
 
-### `milk-in-a-hot-drink`
+#### `milk-in-a-hot-drink`
 
 Estimates milk added to a hot drink. Each option value is the milk-to-drink ratio applied during calculation.
 
@@ -388,7 +427,7 @@ Estimates milk added to a hot drink. Each option value is the milk-to-drink rati
 { options: LocaleOptionList<number> }
 ```
 
-### `parent-food-portion`
+#### `parent-food-portion`
 
 Calculates the amount relative to the parent food's estimated portion weight. Supports different ratio options per category.
 
@@ -396,7 +435,7 @@ Calculates the amount relative to the parent food's estimated portion weight. Su
 { options: CategoryLocaleOptionList<number> }
 ```
 
-### `auto`
+#### `auto`
 
 Applies a fixed amount without any respondent input.
 
@@ -412,19 +451,19 @@ Field notes:
 - `mode: 'weight'` uses `value` as the weight in grams directly.
 - `mode: 'weight-per-100g-parent'` treats `value` as grams per 100 g of the parent food and scales it by the parent's estimated weight.
 
-### `pizza` / `pizza-v2`
+#### `pizza` / `pizza-v2`
 
 Multi-step pizza portion workflow covering size, shape, thickness, slice count, and quantity. `pizza-v2` is a revised version of the same flow. Additional field: `labels?: boolean`.
 
-### `direct-weight`
+#### `direct-weight`
 
 The respondent types in an exact weight or volume. No additional fields.
 
-### `unknown`
+#### `unknown`
 
 Placeholder for undefined portion size method data. Additional field: `weight?: number | null`.
 
-## portion-size/as-served.json {#format-as-served}
+### portion-size/as-served.json {#format-as-served}
 
 `as-served.json` contains image sets used by the `as-served` portion size method. Each set is an ordered sequence of weighed food photographs with a separate chooser thumbnail.
 
@@ -452,7 +491,7 @@ Field notes:
 - `weight` is the weight in grams of the amount shown in the photograph.
 - `label` on both the set and individual images is a locale translation that can be shown as a caption. `null` means no label.
 
-## portion-size/guide-images.json {#format-guide-images}
+### portion-size/guide-images.json {#format-guide-images}
 
 `guide-images.json` contains guide image definitions used by the `guide-image` portion size method. Each record links an image map to weight in grams for its selectable objects.
 
@@ -473,7 +512,7 @@ Field notes:
 - `imageMapId` references a record in `portion-size/image-maps.json`.
 - `objectWeights` maps image map object ID to weight in grams. The keys correspond to the `objects` keys in the referenced image map.
 
-## portion-size/drinkware-sets.json {#format-drinkware}
+### portion-size/drinkware-sets.json {#format-drinkware}
 
 `drinkware-sets.json` contains drinkware definitions used by the `drink-scale` portion size method. Each set provides a container-selection image map and one volume scale per drinkware option.
 
@@ -513,7 +552,7 @@ Field notes:
 - `volumeSamples` is a flat array of `[fillLevel, volume, fillLevel, volume, ...]` pairs. Fill levels are normalised on import relative to the full scale height so the maximum becomes 1 — for example, if fill levels are measured in millimetres and a full glass is 120 mm, a sample at 60 mm would become 0.5. Volumes are in millilitres.
 - `volumeMethod` controls how the slider position is converted to millilitres. `lookUpTable` linearly interpolates between the measured fill-level/volume sample pairs — use when calibration data is available. `cylindrical` derives the filled volume geometrically from `outlineCoordinates`: the polygon is split down its vertical axis of symmetry, and the left-hand profile is rotated around that axis to approximate the container as a solid of revolution; the resulting fractional fill volume is then scaled to the maximum measured volume from `volumeSamples`.
 
-## portion-size/image-maps.json {#format-image-maps}
+### portion-size/image-maps.json {#format-image-maps}
 
 `image-maps.json` contains the base images with polygon-outlined selectable regions used by both guide images and drinkware sets.
 
@@ -538,7 +577,114 @@ Field notes:
 - `navigationIndex` sets the keyboard/accessibility navigation order across the objects in the map.
 - `outlineCoordinates` is a flat `[x, y, x, y, ...]` array defining the object's clickable area as a polygon. Both x and y are divided by the image width — **width, not height, is used for the y axis too** — so on a square image all values are in [0, 1], but on a portrait image y values can exceed 1. For example, a point at pixel (200, 300) on a 400×600 image becomes (0.5, 0.75). At render time coordinates are multiplied by the displayed image width to produce pixel positions, and the polygon is rendered as an SVG `<polygon>` for both visual display and click/hover hit detection.
 
-## Examples
+## Excel (xlsx) format {#format-xlsx}
+
+An `xlsx` package holds the same records as a `json` package, stored as Excel workbooks instead of JSON files. On import, the workbooks are converted to the JSON format first, so the same field rules apply.
+
+### Archive layout {#xlsx-archive-layout}
+
+```
+package.json                  ← format metadata and workbook paths
+locales.xlsx                  ← locale definitions
+foods_<locale>.xlsx           ← foods, one workbook per locale
+categories_<locale>.xlsx      ← categories, one workbook per locale
+standard-units.xlsx           ← standard units, all locales
+synonym-sets.xlsx             ← synonym sets, all locales
+portion-size.xlsx             ← portion size estimation methods
+images/                       ← source image files (optional)
+```
+
+`package.json`:
+
+```json
+{
+  "version": "2.1",
+  "format": "xlsx",
+  "workbookPaths": {
+    "foods": { "LOCALE_ID": "foods_LOCALE_ID.xlsx" },
+    "categories": { "LOCALE_ID": "categories_LOCALE_ID.xlsx" }
+  }
+}
+```
+
+- `workbookPaths` maps each locale ID to its foods and categories workbook. Only workbooks listed here are imported.
+- Characters that are not safe in file names are replaced with `_` in the workbook name. If two locale IDs end up with the same name, a numeric suffix is added, for example `foods_LOCALE_ID_2.xlsx`.
+- `images/` follows the same rules as in the [JSON layout](#archive-layout).
+
+### Workbooks and sheets
+
+| Workbook                   | Sheets                                                                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `locales.xlsx`             | Locales                                                                                                                                        |
+| `foods_<locale>.xlsx`      | Foods master list, Alt. names, Nutrient mapping, Tags, Brands, Associated foods, Attributes, Portion size, Standard units, Parent food portion |
+| `categories_<locale>.xlsx` | Categories master list, Category structure, Attributes, Portion size, Standard units, Parent food portion                                      |
+| `standard-units.xlsx`      | Standard unit refs                                                                                                                             |
+| `synonym-sets.xlsx`        | Synonym sets                                                                                                                                   |
+| `portion-size.xlsx`        | As served sets, As served images, Image maps, Image map objects, Guide images, Guide image objects, Drinkware sets, Drinkware scales           |
+
+The **Standard units** sheet in the foods and categories workbooks holds the units of each record's [`standard-portion`](#standard-portion) method. The unit definitions themselves are in the **Standard unit refs** sheet of `standard-units.xlsx`.
+
+**Category structure** is a read-only view of the category tree, generated for convenience on export.
+
+### Conventions
+
+- The first row of each sheet is the header row. The **Portion size** sheet uses two header rows: the first groups the columns by method, the second names the columns.
+- Columns must keep the order of an exported file. Header names are matched without regard to letter case.
+- Boolean cells are written as `Yes` or `No`. On import, `yes`, `no`, `y`, `n`, `true` and `false` are accepted, and an empty cell means "not set".
+- Translated labels of portion size records, for example in the **As served images** sheet, are stored as JSON in `Label JSON` columns.
+- The **Foods master list** can contain an optional `Action` column after `Code`, when the export is made with that option.
+
+### Translated columns
+
+Translated fields of associated foods and standard units use one column per language. The header is the field name followed by the language ID in brackets, for example `Generic name (en)` or `Generic name (cy)`.
+
+- The translated columns come after the fixed columns. Their order does not matter.
+- Each translated field needs at least one language column.
+- Each row needs at least one non-empty value per translated field. Empty cells are left out of the translation.
+- An unknown field name, a header without a language, or the same field and language twice is rejected.
+- On export, each sheet gets columns for every language used in it, with `en` first and the rest in alphabetical order.
+
+#### Associated foods sheet
+
+One row per associated food, in the order they are prompted.
+
+| Column                      | Notes                                                   |
+| --------------------------- | ------------------------------------------------------- |
+| `Code`                      | Code of the food the prompt belongs to                  |
+| `Associated food code`      | See `foodCode` in [Associated foods](#associated-foods) |
+| `Associated category code`  | See `categoryCode`                                      |
+| `Multiple`                  | `Yes` / `No`                                            |
+| `Link as main`              | `Yes` / `No`                                            |
+| `Generic name (<language>)` | One column per language                                 |
+| `Prompt text (<language>)`  | One column per language                                 |
+
+#### Standard unit refs sheet
+
+One row per standard unit.
+
+| Column                     | Notes                                                       |
+| -------------------------- | ----------------------------------------------------------- |
+| `Locale`                   | Locale ID                                                   |
+| `Code`                     | See `code` in [standard-units.json](#format-standard-units) |
+| `Name`                     |                                                             |
+| `Icon`                     | Optional                                                    |
+| `Estimate in (<language>)` | One column per language                                     |
+| `How many (<language>)`    | One column per language                                     |
+
+Example header row of a **Standard unit refs** sheet with English and Welsh:
+
+```
+Locale | Code | Name | Icon | Estimate in (en) | Estimate in (cy) | How many (en) | How many (cy)
+```
+
+### Version 2.0 packages
+
+Version `2.0` xlsx packages are still accepted on import. They differ in two sheets:
+
+- **Associated foods** has a `Language` column after `Link as main`, followed by `Generic name` and `Prompt text`. Each row holds one language. Rows that match in all other columns are merged into one record.
+- **Standard unit refs** stores `Estimate in` and `How many` as JSON objects in a single cell, for example `{"en": "cans 330ml"}`.
+
+## JSON examples {#examples}
 
 Each section below shows a complete, minimal JSON file containing representative records. Records are taken from a real French food database where available; for portion size methods not present in that database, illustrative records are used instead.
 
@@ -547,7 +693,7 @@ Each section below shows a complete, minimal JSON file containing representative
 ```json
 [
   {
-    "id": "fr_example",
+    "id": "LOCALE_ID",
     "englishName": "Example French locale",
     "localName": "Exemple de locale française",
     "respondentLanguage": "fr",
@@ -567,7 +713,7 @@ Each section below shows a complete, minimal JSON file containing representative
 
 ```json
 {
-  "fr_example": [
+  "LOCALE_ID": [
     {
       "code": "24F1001",
       "name": "Baguette tradition",
@@ -578,7 +724,7 @@ Each section below shows a complete, minimal JSON file containing representative
       "tags": ["Facette-lieu-préparation", "Facette-rayon-achat", "yes-no-brand"],
       "attributes": { "sameAsBeforeOption": true, "reasonableAmount": 300 },
       "parentCategories": ["WBRD"],
-      "nutrientTableCodes": { "FR_EXAMPLE": "1001" },
+      "nutrientTableCodes": { "NUTRIENT_TABLE_ID": "1001" },
       "portionSize": [
         {
           "method": "direct-weight",
@@ -647,7 +793,7 @@ Each section below shows a complete, minimal JSON file containing representative
       "tags": ["Facette-méthode-cuisson", "Facette-Ajout-MG"],
       "attributes": { "sameAsBeforeOption": true, "reasonableAmount": 400 },
       "parentCategories": ["MEAT"],
-      "nutrientTableCodes": { "FR_EXAMPLE": "15019" },
+      "nutrientTableCodes": { "NUTRIENT_TABLE_ID": "15019" },
       "portionSize": [
         {
           "method": "as-served",
@@ -683,7 +829,7 @@ It has one `alternativeNames` entry: `"Pain ou boule de tradition française"` u
 
 `tags` is a list of arbitrary text strings that can be used by the survey configuration to control the recall flow. In this database they are used to determine which "facet" questions are applicable to a given food — for example `"Facette-lieu-préparation"` marks foods for which a "where was it prepared?" question should be shown, and `"yes-no-brand"` marks foods for which a brand name question is applicable. The tags have no fixed meaning in the format itself; their interpretation depends entirely on the survey logic.
 
-`nutrientTableCodes` links this food to its record in a nutrient composition table. The key is the nutrient table ID (`"FR_EXAMPLE"`) and the value is the record ID within that table (`"1001"`). Intake24 uses this reference during data export to calculate nutrient values for this food based on the portion size weight reported by the respondent. Multiple entries are allowed by the format, but the current implementation expects one.
+`nutrientTableCodes` links this food to its record in a nutrient composition table. The key is the nutrient table ID (`"NUTRIENT_TABLE_ID"`) and the value is the record ID within that table (`"1001"`). Intake24 uses this reference during data export to calculate nutrient values for this food based on the portion size weight reported by the respondent. Multiple entries are allowed by the format, but the current implementation expects one.
 
 The food has three portion size methods offered in order: direct weight entry, a guide image of French breads, and named standard units. When multiple methods are available, the respondent chooses the one that best suits how they remember the amount.
 
@@ -713,7 +859,7 @@ The associated food prompt asks about an accompanying sauce. `genericName: "assa
 
 ```json
 {
-  "fr_example": [
+  "LOCALE_ID": [
     {
       "code": "CSTD",
       "name": "Crème patissière",

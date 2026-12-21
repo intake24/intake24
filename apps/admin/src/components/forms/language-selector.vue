@@ -99,9 +99,6 @@ export default defineComponent({
 
   setup(props, { emit }) {
     const selected = ref<number | undefined>(undefined);
-    const doNotRemove = computed(() => (props.required
-      ? [english.code]
-      : []));
 
     const languages = computed(() => Object.keys(props.modelValue));
 
@@ -122,7 +119,7 @@ export default defineComponent({
       if (selected.value === undefined)
         return true;
 
-      return doNotRemove.value.includes(languages.value[selected.value]);
+      return props.required && languages.value.length === 1;
     });
 
     const getLanguageFlag = (code: string) =>
@@ -149,7 +146,6 @@ export default defineComponent({
 
     return {
       selected,
-      doNotRemove,
       languages,
       allLanguages,
       availableLanguages,

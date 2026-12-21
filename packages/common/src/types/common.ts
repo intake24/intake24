@@ -74,18 +74,19 @@ export type LocaleTranslation = z.infer<typeof localeTranslation>;
 export const localeTranslationStrict = z.record(z.string(), z.string());
 export type LocaleTranslationStrict = z.infer<typeof localeTranslationStrict>;
 
+export function hasTranslation(value: Record<string, string | null>): boolean {
+  return Object.values(value).some(text => !!text?.trim());
+}
+
+export const translationRequired = { message: 'At least one translation is required' };
+
+export const requiredLocaleTranslation = localeTranslation.refine(hasTranslation, translationRequired);
+export const requiredLocaleTranslationStrict = localeTranslationStrict.refine(hasTranslation, translationRequired);
+
 export const localeTranslations = z.record(z.string(), z.string().array());
 export type LocaleTranslations = z.infer<typeof localeTranslations>;
 
-export const requiredLocaleTranslation = z.intersection(
-  z.object({
-    en: z.string(),
-  }),
-  z.record(z.string(), z.string().nullable()),
-);
-export const sanitizedRequiredLocaleTranslation = requiredLocaleTranslation.transform(val =>
-  sanitize(val, { allowHtml: true, emptyStringToNull: true }));
-export type RequiredLocaleTranslation = z.infer<typeof requiredLocaleTranslation>;
+export const sanitizedRequiredLocaleTranslation = sanitizedLocaleTranslation.refine(hasTranslation, translationRequired);
 
 export function requiredLocaleTranslationWithLimit(options: { min?: number; max: number }) {
   const { min = 1, max } = options;

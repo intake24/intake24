@@ -46,7 +46,7 @@
           <v-drag-and-drop-handle />
         </template>
         <v-list-item-title class="font-weight-medium">
-          {{ item.header.en }}
+          {{ translate(item.header) }}
         </v-list-item-title>
         <template #append>
           <v-list-item-action>
@@ -64,7 +64,7 @@
               :label="$t('feedback-schemes.meals.fields.remove')"
               @confirm="remove(index)"
             >
-              {{ $t('common.action.confirm.delete', { name: item.header.en }) }}
+              {{ $t('common.action.confirm.delete', { name: translate(item.header) }) }}
             </confirm-dialog>
           </v-list-item-action>
         </template>
@@ -234,7 +234,7 @@ export default defineComponent({
   },
 
   setup(props, context) {
-    const { i18n } = useI18n();
+    const { i18n, translate } = useI18n();
 
     const {
       dialog,
@@ -356,6 +356,7 @@ export default defineComponent({
       update,
       tableFieldTypes,
       tableFieldStandardIds,
+      translate,
       fieldIdRules,
       nutrientRules,
       updateNutrientFields,

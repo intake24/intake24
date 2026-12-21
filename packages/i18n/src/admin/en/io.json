@@ -158,6 +158,7 @@
     "invalidJsonSyntax": "Syntax error parsing JSON file: {message}",
     "excelRowsExceded": "Worksheet '{worksheetName}' exceeds the maximum allowed number of rows ({maxRows}). Please check the file for unused empty rows at the end of the worksheet.",
     "schemaError": "{path}: {errors}",
+    "unknownLanguage": "{path}: language \"{language}\" does not exist (used {count}×)",
     "unexpectedError": "An unexpected error has occurred during package verification. Please contact support.",
     "invalidZipFile": "Invalid or corrupted ZIP file",
     "packageJsonNotFound": "package.json not found in the ZIP file",

@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { portionSizeParameters } from '@intake24/common/surveys/portion-size';
 
 import { localeTranslations } from '../../common';
-import { associatedFoodAttributes } from './associated-food';
+import { associatedFoodAttributes, associatedFoodRequest } from './associated-food';
 import { inheritableAttributes } from './attributes';
 import { categoryAttributes } from './categories';
 import { nutrientTableRecordAttributes } from './nutrient-tables';
@@ -67,7 +67,7 @@ export const foodInput = foodAttributes.omit({
   version: true,
 }).extend({
   attributes: inheritableAttributes.optional(),
-  associatedFoods: associatedFoodAttributes.partial({ id: true, foodId: true }).array().optional(),
+  associatedFoods: associatedFoodRequest.partial({ id: true, foodId: true }).array().optional(),
   nutrientRecords: nutrientTableRecordAttributes.pick({ id: true }).array().optional(),
   parentCategories: categoryAttributes.pick({ id: true }).array().optional(),
   portionSizeMethods: foodPortionSizeMethodAttributes
@@ -105,7 +105,7 @@ export const bulkFoodInput = foodAttributes.omit({
   version: true,
 }).extend({
   attributes: inheritableAttributes,
-  associatedFoods: associatedFoodAttributes.omit({ id: true, foodId: true }).array(),
+  associatedFoods: associatedFoodRequest.omit({ id: true, foodId: true }).array(),
   nutrientRecords: nutrientTableRecordAttributes.pick({ nutrientTableId: true, nutrientTableRecordId: true }).array(),
   parentCategories: categoryAttributes.shape.code.array(),
   portionSizeMethods: portionSizeMethodAttributes.array(),

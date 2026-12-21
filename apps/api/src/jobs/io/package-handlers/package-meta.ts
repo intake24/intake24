@@ -3,6 +3,12 @@ import { z } from 'zod';
 
 import { LocalisableError } from '@intake24/api/http/errors';
 
+export const PACKAGE_VERSIONS = ['2.0', '2.1'] as const;
+export type PackageVersion = (typeof PACKAGE_VERSIONS)[number];
+export const CURRENT_PACKAGE_VERSION: PackageVersion = '2.1';
+
+const packageVersion = z.enum(PACKAGE_VERSIONS);
+
 const xlsxWorkbookPathsSchema = z.object({
   foods: z.record(z.string(), z.string()).optional(),
   categories: z.record(z.string(), z.string()).optional(),
@@ -10,11 +16,11 @@ const xlsxWorkbookPathsSchema = z.object({
 
 const packageMetaSchema = z.discriminatedUnion('format', [
   z.object({
-    version: z.string(),
+    version: packageVersion,
     format: z.literal('json'),
   }),
   z.object({
-    version: z.string(),
+    version: packageVersion,
     format: z.literal('xlsx'),
     workbookPaths: xlsxWorkbookPathsSchema,
   }),
@@ -73,7 +79,7 @@ export async function validatePackageMeta(uploadedPath: string, format: PackageM
   const packageMeta = await readPackageMeta(uploadedPath);
 
   z.object({
-    version: z.string(),
+    version: packageVersion,
     format: z.literal(format),
   }).parse(packageMeta);
 

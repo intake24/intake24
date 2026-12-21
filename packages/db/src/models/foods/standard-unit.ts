@@ -6,7 +6,7 @@ import type {
   InferCreationAttributes,
 } from 'sequelize';
 
-import type { RequiredLocaleTranslation } from '@intake24/common/types';
+import type { LocaleTranslation } from '@intake24/common/types';
 
 import { Column, DataType, Table } from 'sequelize-typescript';
 
@@ -60,13 +60,13 @@ export default class StandardUnit extends BaseModel<
     allowNull: false,
     type: DataType.JSONB,
   })
-  declare estimateIn: RequiredLocaleTranslation;
+  declare estimateIn: LocaleTranslation;
 
   @Column({
     allowNull: false,
     type: DataType.JSONB,
   })
-  declare howMany: RequiredLocaleTranslation;
+  declare howMany: LocaleTranslation;
 }
 
 export type StandardUnitAttributes = Attributes<StandardUnit>;

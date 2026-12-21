@@ -9,13 +9,16 @@ export const standardUnitAttributes = z.object({
   code: z.string().min(1).max(64).transform(v => toStandardUnitId(v)),
   localeId: z.string().min(1).max(64),
   name: z.string().min(1).max(128),
-  estimateIn: requiredLocaleTranslation,
-  howMany: requiredLocaleTranslation,
+  estimateIn: localeTranslation,
+  howMany: localeTranslation,
   icon: z.string().min(1).max(64).nullable(),
 });
 export type StandardUnitAttributes = z.infer<typeof standardUnitAttributes>;
 
-export const standardUnitRequest = standardUnitAttributes.omit({ id: true, localeId: true }).partial({ icon: true });
+export const standardUnitRequest = standardUnitAttributes.omit({ id: true, localeId: true }).partial({ icon: true }).extend({
+  estimateIn: requiredLocaleTranslation,
+  howMany: requiredLocaleTranslation,
+});
 export type StandardUnitRequest = z.infer<typeof standardUnitRequest>;
 
 export const standardUnitCategory = z.object({

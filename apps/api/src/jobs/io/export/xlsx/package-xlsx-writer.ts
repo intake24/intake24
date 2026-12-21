@@ -1,11 +1,12 @@
 import type { PackageWriter, PackageWriterFactory } from '../types';
 import type { PortionSizeNameLookupReference } from './portion-size-sheet';
+import type { LocaleTranslationStrict } from '@intake24/common/types';
 import type { PackageExportOptions } from '@intake24/common/types/http/admin';
 import type { PkgV2StandardUnit } from '@intake24/common/types/package';
 import type { PkgV2AsServedSet } from '@intake24/common/types/package/as-served';
 import type { PkgV2Category } from '@intake24/common/types/package/categories';
 import type { PkgV2DrinkwareSet } from '@intake24/common/types/package/drinkware';
-import type { PkgV2Food, PkgV2PortionSizeMethod } from '@intake24/common/types/package/foods';
+import type { PkgV2AssociatedFood, PkgV2Food, PkgV2PortionSizeMethod } from '@intake24/common/types/package/foods';
 import type { PkgV2GuideImage } from '@intake24/common/types/package/guide-image';
 import type { PkgV2ImageMap } from '@intake24/common/types/package/image-map';
 import type { PkgV2Locale } from '@intake24/common/types/package/locale';
@@ -15,7 +16,14 @@ import path from 'node:path';
 
 import ExcelJS from 'exceljs';
 
-import { XLSX_COLUMN_NAMES, XLSX_FILE_NAMES, XLSX_SHEET_NAMES, xlsxBoolean } from '../../xlsx-format-constants';
+import {
+  localisedHeader,
+  sortLanguages,
+  XLSX_COLUMN_NAMES,
+  XLSX_FILE_NAMES,
+  XLSX_SHEET_NAMES,
+  xlsxBoolean,
+} from '../../xlsx-format-constants';
 import { PortionSizeWriter } from './portion-size-sheet';
 
 const FOOD_ACTIONS = ['Retain', 'Delete', 'Amend', 'Add'] as const;
@@ -46,11 +54,28 @@ interface FoodsWorkbook {
   tagsSheet: ExcelJS.Worksheet;
   brandsSheet: ExcelJS.Worksheet;
   associatedFoodsSheet: ExcelJS.Worksheet;
+  associatedFoods: BufferedAssociatedFood[];
   portionSizesSheet: ExcelJS.Worksheet;
   portionSizeWriter: PortionSizeWriter;
   standardUnitsSheet: ExcelJS.Worksheet;
   parentPortionSheet: ExcelJS.Worksheet;
 }
+
+type BufferedAssociatedFood = {
+  code: string;
+  associatedFood: PkgV2AssociatedFood;
+};
+
+type BufferedStandardUnit = {
+  localeId: string;
+  standardUnit: PkgV2StandardUnit;
+};
+
+type LocalisedColumn<T> = {
+  header: string;
+  width: number;
+  value: (item: T) => LocaleTranslationStrict;
+};
 
 interface CategoriesWorkbook {
   workbook: ExcelJS.stream.xlsx.WorkbookWriter;
@@ -85,6 +110,7 @@ export class PackageXlsxWriter implements PackageWriter {
   private portionWorkbook?: ExcelJS.stream.xlsx.WorkbookWriter;
   private localesWorkbook?: ExcelJS.stream.xlsx.WorkbookWriter;
   private standardUnitsWorkbook?: ExcelJS.stream.xlsx.WorkbookWriter;
+  private standardUnits: BufferedStandardUnit[] = [];
   private synonymSetsWorkbook?: ExcelJS.stream.xlsx.WorkbookWriter;
 
   constructor(outputPath: string, exportOptions: PackageExportOptions) {
@@ -442,22 +468,8 @@ export class PackageXlsxWriter implements PackageWriter {
       bottom: { style: 'thin' },
     };
 
+    // Columns are set in finalise(), once all languages are known
     const associatedFoodsSheet = workbook.addWorksheet(XLSX_SHEET_NAMES.associatedFoods);
-    associatedFoodsSheet.columns = [
-      { header: XLSX_COLUMN_NAMES.associatedFoods.code, width: 12 },
-      { header: XLSX_COLUMN_NAMES.associatedFoods.associatedFoodCode, width: 20 },
-      { header: XLSX_COLUMN_NAMES.associatedFoods.associatedCategoryCode, width: 25 },
-      { header: XLSX_COLUMN_NAMES.associatedFoods.multiple, width: 10 },
-      { header: XLSX_COLUMN_NAMES.associatedFoods.linkAsMain, width: 15 },
-      { header: XLSX_COLUMN_NAMES.associatedFoods.language, width: 10 },
-      { header: XLSX_COLUMN_NAMES.associatedFoods.genericName, width: 30 },
-      { header: XLSX_COLUMN_NAMES.associatedFoods.promptText, width: 60 },
-    ];
-    const associatedFoodsHeaderRow = associatedFoodsSheet.getRow(1);
-    associatedFoodsHeaderRow.font = { bold: true };
-    associatedFoodsHeaderRow.border = {
-      bottom: { style: 'thin' },
-    };
 
     const attributesSheet = this.createAttributesSheet(workbook, XLSX_COLUMN_NAMES.portionSize.foodCode);
     const { portionSizesSheet, portionSizeWriter } = this.createPortionSizesSheet(
@@ -483,6 +495,7 @@ export class PackageXlsxWriter implements PackageWriter {
       altNamesSheet,
       tagsSheet,
       associatedFoodsSheet,
+      associatedFoods: [],
       attributesSheet,
       brandsSheet,
       nutrientSheet,
@@ -680,7 +693,7 @@ export class PackageXlsxWriter implements PackageWriter {
       attributesSheet,
       tagsSheet,
       brandsSheet,
-      associatedFoodsSheet,
+      associatedFoods,
       portionSizeWriter,
       standardUnitsSheet,
       parentPortionSheet,
@@ -727,26 +740,8 @@ export class PackageXlsxWriter implements PackageWriter {
       brandsSheet.addRow([food.code, brand]).commit();
     }
 
-    for (const assoc of food.associatedFoods) {
-      const langs = new Set([
-        ...Object.keys(assoc.genericName),
-        ...Object.keys(assoc.promptText),
-      ]);
-      for (const lang of langs) {
-        const generic = assoc.genericName[lang] ?? '';
-        const prompt = assoc.promptText[lang] ?? '';
-        associatedFoodsSheet.addRow([
-          food.code,
-          assoc.foodCode ?? '',
-          assoc.categoryCode ?? '',
-          xlsxBoolean(assoc.multiple),
-          xlsxBoolean(assoc.linkAsMain),
-          lang,
-          generic,
-          prompt,
-        ]).commit();
-      }
-    }
+    for (const associatedFood of food.associatedFoods)
+      associatedFoods.push({ code: food.code, associatedFood });
 
     portionSizeWriter.writePortionSizeMethods(food);
 
@@ -819,19 +814,8 @@ export class PackageXlsxWriter implements PackageWriter {
 
     const filename = path.join(this.outputPath, XLSX_FILE_NAMES.standardUnits);
     const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ filename, useStyles: true });
-    const sheet = workbook.addWorksheet(XLSX_SHEET_NAMES.standardUnitRefs);
-    sheet.columns = [
-      { header: XLSX_COLUMN_NAMES.standardUnitRefs.locale, width: 16 },
-      { header: XLSX_COLUMN_NAMES.standardUnitRefs.code, width: 64 },
-      { header: XLSX_COLUMN_NAMES.standardUnitRefs.name, width: 64 },
-      { header: XLSX_COLUMN_NAMES.standardUnitRefs.icon, width: 64 },
-      { header: XLSX_COLUMN_NAMES.standardUnitRefs.estimateIn, width: 120 },
-      { header: XLSX_COLUMN_NAMES.standardUnitRefs.howMany, width: 120 },
-    ];
-    sheet.getRow(1).font = { bold: true };
-    sheet.getRow(1).border = {
-      bottom: { style: 'thin' },
-    };
+    // Columns are set in finalise(), once all languages are known
+    workbook.addWorksheet(XLSX_SHEET_NAMES.standardUnitRefs);
 
     this.standardUnitsWorkbook = workbook;
 
@@ -839,19 +823,110 @@ export class PackageXlsxWriter implements PackageWriter {
   }
 
   public async writeStandardUnit(localeId: string, standardUnit: PkgV2StandardUnit) {
-    const workbook = this.getOrCreateStandardUnitsWorkbook();
-    const sheet = workbook.getWorksheet(XLSX_SHEET_NAMES.standardUnitRefs)!;
+    this.getOrCreateStandardUnitsWorkbook();
+    this.standardUnits.push({ localeId, standardUnit });
+  }
 
-    const row = [
-      localeId,
-      standardUnit.code,
-      standardUnit.name,
-      standardUnit.icon,
-      JSON.stringify(standardUnit.estimateIn),
-      JSON.stringify(standardUnit.howMany),
+  private writeLocalisedSheet<T>(
+    sheet: ExcelJS.Worksheet,
+    fixedColumns: Partial<ExcelJS.Column>[],
+    localisedColumns: LocalisedColumn<T>[],
+    items: T[],
+    fixedValues: (item: T) => unknown[],
+  ) {
+    const languages = sortLanguages(new Set(items.flatMap(item =>
+      localisedColumns.flatMap(column => Object.keys(column.value(item))))));
+
+    // The reader requires at least one language column per localised field
+    if (!languages.length)
+      languages.push('en');
+
+    sheet.columns = [
+      ...fixedColumns,
+      ...localisedColumns.flatMap(column => languages.map(language => ({
+        header: localisedHeader(column.header, language),
+        width: column.width,
+      }))),
     ];
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true };
+    headerRow.border = {
+      bottom: { style: 'thin' },
+    };
 
-    sheet.addRow(row).commit();
+    for (const item of items) {
+      sheet.addRow([
+        ...fixedValues(item),
+        ...localisedColumns.flatMap((column) => {
+          const translation = column.value(item);
+          return languages.map(language => translation[language] ?? '');
+        }),
+      ]).commit();
+    }
+  }
+
+  private writeAssociatedFoodsSheet(foodWorkbook: FoodsWorkbook) {
+    this.writeLocalisedSheet(
+      foodWorkbook.associatedFoodsSheet,
+      [
+        { header: XLSX_COLUMN_NAMES.associatedFoods.code, width: 12 },
+        { header: XLSX_COLUMN_NAMES.associatedFoods.associatedFoodCode, width: 20 },
+        { header: XLSX_COLUMN_NAMES.associatedFoods.associatedCategoryCode, width: 25 },
+        { header: XLSX_COLUMN_NAMES.associatedFoods.multiple, width: 10 },
+        { header: XLSX_COLUMN_NAMES.associatedFoods.linkAsMain, width: 15 },
+      ],
+      [
+        {
+          header: XLSX_COLUMN_NAMES.associatedFoodsLocalised.genericName,
+          width: 30,
+          value: item => item.associatedFood.genericName,
+        },
+        {
+          header: XLSX_COLUMN_NAMES.associatedFoodsLocalised.promptText,
+          width: 60,
+          value: item => item.associatedFood.promptText,
+        },
+      ],
+      foodWorkbook.associatedFoods,
+      ({ code, associatedFood }) => [
+        code,
+        associatedFood.foodCode ?? '',
+        associatedFood.categoryCode ?? '',
+        xlsxBoolean(associatedFood.multiple),
+        xlsxBoolean(associatedFood.linkAsMain),
+      ],
+    );
+  }
+
+  private writeStandardUnitsSheet(workbook: ExcelJS.stream.xlsx.WorkbookWriter) {
+    this.writeLocalisedSheet(
+      workbook.getWorksheet(XLSX_SHEET_NAMES.standardUnitRefs)!,
+      [
+        { header: XLSX_COLUMN_NAMES.standardUnitRefs.locale, width: 16 },
+        { header: XLSX_COLUMN_NAMES.standardUnitRefs.code, width: 64 },
+        { header: XLSX_COLUMN_NAMES.standardUnitRefs.name, width: 64 },
+        { header: XLSX_COLUMN_NAMES.standardUnitRefs.icon, width: 64 },
+      ],
+      [
+        {
+          header: XLSX_COLUMN_NAMES.standardUnitRefsLocalised.estimateIn,
+          width: 40,
+          value: item => item.standardUnit.estimateIn,
+        },
+        {
+          header: XLSX_COLUMN_NAMES.standardUnitRefsLocalised.howMany,
+          width: 40,
+          value: item => item.standardUnit.howMany,
+        },
+      ],
+      this.standardUnits,
+      ({ localeId, standardUnit }) => [
+        localeId,
+        standardUnit.code,
+        standardUnit.name,
+        standardUnit.icon,
+      ],
+    );
   }
 
   private getOrCreateSynonymSetsWorkbook(): ExcelJS.stream.xlsx.WorkbookWriter {
@@ -1134,6 +1209,7 @@ export class PackageXlsxWriter implements PackageWriter {
 
   public async finalise(): Promise<Record<string, unknown>> {
     for (const foodWb of this.foodWorkbooks.values()) {
+      this.writeAssociatedFoodsSheet(foodWb);
       await foodWb.workbook.commit();
     }
     for (const categoryWb of this.categoryWorkbooks.values()) {
@@ -1147,6 +1223,7 @@ export class PackageXlsxWriter implements PackageWriter {
       await this.localesWorkbook.commit();
     }
     if (this.standardUnitsWorkbook) {
+      this.writeStandardUnitsSheet(this.standardUnitsWorkbook);
       await this.standardUnitsWorkbook.commit();
     }
     if (this.synonymSetsWorkbook) {

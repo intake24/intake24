@@ -7,7 +7,7 @@ import {
   drinkwareSetEntry,
 } from '@intake24/common/types/http/admin';
 
-import { localeTranslation, requiredLocaleTranslation } from '../../common';
+import { localeTranslation } from '../../common';
 
 export const asServedImageResponse = z.object({
   label: localeTranslation,
@@ -84,8 +84,8 @@ export const standardUnitResponse = z.object({
   code: z.string(),
   name: z.string(),
   icon: z.string().nullable(),
-  estimateIn: requiredLocaleTranslation,
-  howMany: requiredLocaleTranslation,
+  estimateIn: localeTranslation,
+  howMany: localeTranslation,
 });
 export type StandardUnitResponse = z.infer<typeof standardUnitResponse>;
 

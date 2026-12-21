@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { localeTranslation } from '../../common';
+import { localeTranslation, requiredLocaleTranslation } from '../../common';
 
 export const associatedFood = z.object({
   foodCode: z.string().optional(),
@@ -24,3 +24,8 @@ export const associatedFoodAttributes = z.object({
   orderBy: z.string(),
 });
 export type AssociatedFoodAttributes = z.infer<typeof associatedFoodAttributes>;
+
+export const associatedFoodRequest = associatedFoodAttributes.extend({
+  text: requiredLocaleTranslation,
+  genericName: requiredLocaleTranslation,
+});

@@ -26,6 +26,7 @@ export interface PackageHandlerContext {
   logger: IoC['logger'];
   globalAclService: IoC['globalAclService'];
   servicesConfig: IoC['servicesConfig'];
+  languageCodes: ReadonlySet<string>;
 }
 
 export interface PackageVerificationResult {

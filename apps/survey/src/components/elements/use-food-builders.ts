@@ -13,7 +13,7 @@ export type UseFoodBuildersProps = {
 };
 
 export function useFoodBuilders(props: UseFoodBuildersProps) {
-  const { i18n: { t }, translate } = useI18n();
+  const { translate } = useI18n();
 
   const enabled = toRef(props.enabled);
   const localeId = toRef(props.localeId);
@@ -24,7 +24,10 @@ export function useFoodBuilders(props: UseFoodBuildersProps) {
   const exclusive = computed(() => enabled.value && builders.value.some(builder => builder.exclusive));
 
   function label(builder: FoodBuilder) {
-    return translate(builder.label) || t('prompts.recipeBuilder.label', { searchTerm: builder?.name });
+    return translate(builder.label, {
+      path: 'prompts.recipeBuilder.label',
+      params: { searchTerm: builder.name },
+    });
   }
 
   async function fetch() {

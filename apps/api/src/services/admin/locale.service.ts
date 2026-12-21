@@ -453,24 +453,8 @@ function adminLocaleService({ scheduler, cache, kyselyDb }: Pick<IoC, 'scheduler
         .execute();
 
       switch (onConflict) {
-        case 'overwrite': {
-          if (existingRows.length) {
-            await transaction
-              .insertInto('standardUnits')
-              .values(input.map(item => ({ ...item, localeId })))
-              .onConflict(oc => oc
-                .columns(['code', 'localeId'])
-                .doUpdateSet({
-                  name: eb => eb.ref('excluded.name'),
-                  icon: eb => eb.ref('excluded.icon'),
-                  estimateIn: eb => eb.ref('excluded.estimateIn'),
-                  howMany: eb => eb.ref('excluded.howMany'),
-                }),
-              )
-              .execute();
-          }
+        case 'overwrite':
           break;
-        }
 
         case 'skip': {
           if (existingRows.length)
@@ -483,6 +467,22 @@ function adminLocaleService({ scheduler, cache, kyselyDb }: Pick<IoC, 'scheduler
             throw new ConflictError(`Standard units already exist for locale: ${localeId}`);
           break;
         }
+      }
+
+      if (input.length) {
+        await transaction
+          .insertInto('standardUnits')
+          .values(input.map(item => ({ ...item, localeId })))
+          .onConflict(oc => oc
+            .columns(['code', 'localeId'])
+            .doUpdateSet({
+              name: eb => eb.ref('excluded.name'),
+              icon: eb => eb.ref('excluded.icon'),
+              estimateIn: eb => eb.ref('excluded.estimateIn'),
+              howMany: eb => eb.ref('excluded.howMany'),
+            }),
+          )
+          .execute();
       }
 
       await cache.setAdd('locales-index', localeId);
