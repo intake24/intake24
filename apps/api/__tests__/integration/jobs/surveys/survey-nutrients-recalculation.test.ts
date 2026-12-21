@@ -1053,6 +1053,6 @@ export default () => {
       finally {
         await cleanupRecords(extraRecords);
       }
-    });
+    }, 30_000);
   });
 };

@@ -56,9 +56,9 @@ export type MockData = {
 };
 
 export async function wipeRedis() {
-  const { path, ...rest } = ioc.cradle.config.queue.redis;
-  const redis = path
-    ? new Redis(path, rest)
+  const { url, ...rest } = ioc.cradle.config.queue.redis;
+  const redis = url
+    ? new Redis(url, rest)
     : new Redis(rest);
   await redis.flushdb();
   redis.disconnect();

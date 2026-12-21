@@ -6,7 +6,6 @@ import { vi } from 'vitest';
 
 import { suite } from '@intake24/api-tests/integration/helpers';
 import ioc from '@intake24/api/ioc';
-import { sleep } from '@intake24/api/util';
 import { UserPasswordReset } from '@intake24/db';
 
 let dateNowSpy: MockInstance;
@@ -42,12 +41,15 @@ export default () => {
       .set('Accept', 'application/json')
       .send({ email, captcha: 'captchaToken' });
 
-    await sleep(2000); // TODO: this should wait until the job is done
-    const reset = await UserPasswordReset.findOne({
-      where: { userId },
-    });
-    if (!reset)
-      throw new Error('Password reset not created.');
+    const reset = await vi.waitFor(async () => {
+      const reset = await UserPasswordReset.findOne({
+        where: { userId },
+      });
+      if (!reset)
+        throw new Error('Password reset not created.');
+
+      return reset;
+    }, { timeout: 15_000, interval: 100 });
 
     token = reset.token;
   });
