@@ -452,21 +452,24 @@ export const useSurvey = defineStore('survey', {
       if (typeof recallDate === 'number')
         this.setRecallDate(addDays(new Date(), recallDate).toISOString().substring(0, 10));
 
-      try {
-        const { submission, ...rest } = await surveyService.submit(this.parameters.slug, this.data);
-        this.setUserInfo(rest);
-        this.data.id = submission.id;
-        this.data.submissionTime = submission.submissionTime;
-        sendGtmEvent({
-          event: 'recallSubmitted',
-          section: 'submission',
+      const { submission, ...rest } = await surveyService.submit(this.parameters.slug, this.data)
+        .catch((err) => {
+          this.data.endTime = null;
+          throw err;
+        })
+        .finally(() => {
+          this.isSubmitting = false;
         });
 
-        clearPromptStores();
-      }
-      finally {
-        this.isSubmitting = false;
-      }
+      this.setUserInfo(rest);
+      this.data.id = submission.id;
+      this.data.submissionTime = submission.submissionTime;
+      sendGtmEvent({
+        event: 'recallSubmitted',
+        section: 'submission',
+      });
+
+      clearPromptStores();
     },
 
     setSelection(selection: Selection) {

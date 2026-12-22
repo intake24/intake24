@@ -10,18 +10,18 @@ import type {
 
 import { URL } from 'node:url';
 
-import { addDays, addMinutes, startOfDay } from 'date-fns';
+import { addDays } from 'date-fns';
+import { sql } from 'kysely';
 import { Op } from 'sequelize';
 import { z, ZodError } from 'zod';
 
 import { ForbiddenError, NotFoundError } from '@intake24/api/http/errors';
-import { jwt } from '@intake24/api/util';
+import { clientStartOfDay, jwt } from '@intake24/api/util';
 import { redirectIdentifierPlaceholder } from '@intake24/common/prompts';
 import { strongPassword, usernameSchema } from '@intake24/common/security';
 import { userCustomField } from '@intake24/common/types';
 import { isSessionAgeValid, isSessionFixedPeriodValid, randomString } from '@intake24/common/util';
 import {
-  GenUserCounter,
   Survey,
   SurveySubmission,
   User,
@@ -49,9 +49,10 @@ export function resolveFollowUpUrl(template: string, identifier: string): string
 function surveyService({
   adminSurveyService,
   adminUserService,
+  kyselyDb,
   logger: globalLogger,
   scheduler,
-}: Pick<IoC, 'adminSurveyService' | 'adminUserService' | 'logger' | 'scheduler'>) {
+}: Pick<IoC, 'adminSurveyService' | 'adminUserService' | 'kyselyDb' | 'logger' | 'scheduler'>) {
   const logger = globalLogger.child({ service: 'SurveyService' });
 
   /**
@@ -72,9 +73,6 @@ function surveyService({
         'userCustomFields',
         'userPersonalIdentifiers',
       ],
-      include: [
-        { association: 'counter' },
-      ],
     });
     if (!survey)
       throw new NotFoundError();
@@ -84,12 +82,22 @@ function surveyService({
     if (!allowGenUsers || genUserKey)
       throw new ForbiddenError();
 
-    let { counter } = survey;
-    if (counter)
-      await counter.increment('count');
-    else counter = await GenUserCounter.create({ surveyId, count: 1 });
+    const now = new Date();
+    const { count } = await kyselyDb.system
+      .insertInto('genUserCounters')
+      .values({
+        surveyId,
+        count: 1,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflict(oc => oc
+        .column('surveyId')
+        .doUpdateSet({ count: sql`gen_user_counters.count + 1`, updatedAt: now }))
+      .returning('count')
+      .executeTakeFirstOrThrow();
 
-    const username = `${slug}${counter.count}`;
+    const username = `${slug}${count}`;
     const password = randomString(12);
 
     const respondent = await adminSurveyService.createRespondent(survey, { username, password });
@@ -276,8 +284,8 @@ function surveyService({
       return acc;
     }, {} as Record<string, string>);
 
-    const clientStartOfDay = addMinutes(startOfDay(new Date()), tzOffset * -1);
-    const clientEndOfDay = addDays(clientStartOfDay, 1);
+    const startOfDay = clientStartOfDay(tzOffset);
+    const endOfDay = addDays(startOfDay, 1);
 
     let [totalSubmissions, daySubmissions] = await Promise.all([
       SurveySubmission.count({
@@ -287,7 +295,7 @@ function surveyService({
         where: {
           surveyId,
           userId,
-          submissionTime: { [Op.gte]: clientStartOfDay, [Op.lt]: clientEndOfDay },
+          submissionTime: { [Op.gte]: startOfDay, [Op.lt]: endOfDay },
         },
       }),
     ]);

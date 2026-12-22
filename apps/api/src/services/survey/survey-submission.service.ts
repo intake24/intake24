@@ -419,7 +419,7 @@ function surveySubmissionService({
       }),
       survey.session.store
         ? surveyService.saveSession(survey, userId, state)
-        : () => Promise.resolve(),
+        : Promise.resolve(),
     ]);
 
     return { ...userInfo, followUpUrl, submission };
@@ -508,7 +508,7 @@ function surveySubmissionService({
       ].filter(({ component, type }) => type === 'custom' && component === 'aggregate-choice-prompt').map(({ id }) => id),
     ];
 
-    await db.system.transaction(async (transaction) => {
+    const { surveySubmissionId, foodCodes } = await db.system.transaction(async (transaction) => {
       const { recallDate, startTime, endTime, userAgent, wakeUpTime, sleepTime } = state;
       const submissionTime = state.submissionTime ?? new Date();
       const id = state.id ?? randomUUID();
@@ -585,7 +585,12 @@ function surveySubmissionService({
 
         // Collect meal foods
         const collectedFoods = mealState.foods.reduce(
-          collectFoods({ submissionId: surveySubmissionId, foods: foodMap, mealId, foodCustomPrompts }),
+          collectFoods({
+            submissionId: surveySubmissionId,
+            foods: foodMap,
+            mealId,
+            foodCustomPrompts,
+          }),
           {
             inputs: [],
             states: [],
@@ -621,33 +626,35 @@ function surveySubmissionService({
       if (externalSourcesInputs.length)
         await SurveySubmissionExternalSource.bulkCreate(externalSourcesInputs, { transaction });
 
-      const promises: Promise<unknown>[] = [
-        cache.forget(`user-submissions:${userId}`),
-      ];
-
-      if (searchCollectData) {
-        promises.push(
-          popularityCountersService.updateGlobalCounters(foodCodes),
-          popularityCountersService.updateLocalCounters(localeCode, foodCodes),
-        );
-      }
-
-      if (notifications.length && notifications.some(({ type }) => type === 'survey.session.submitted')) {
-        promises.push(scheduler.jobs.addJob({
-          type: 'SurveyEventNotification',
-          userId,
-          params: {
-            type: 'survey.session.submitted',
-            sessionId,
-            surveyId,
-            submissionId: surveySubmissionId,
-            userId,
-          },
-        }));
-      }
-
-      await Promise.all(promises);
+      return { surveySubmissionId, foodCodes };
     });
+
+    const promises: Promise<unknown>[] = [
+      cache.forget(`user-submissions:${userId}`),
+    ];
+
+    if (searchCollectData) {
+      promises.push(
+        popularityCountersService.updateGlobalCounters(foodCodes),
+        popularityCountersService.updateLocalCounters(localeCode, foodCodes),
+      );
+    }
+
+    if (notifications.length && notifications.some(({ type }) => type === 'survey.session.submitted')) {
+      promises.push(scheduler.jobs.addJob({
+        type: 'SurveyEventNotification',
+        userId,
+        params: {
+          type: 'survey.session.submitted',
+          sessionId,
+          surveyId,
+          submissionId: surveySubmissionId,
+          userId,
+        },
+      }));
+    }
+
+    await Promise.all(promises);
   };
 
   return { processSubmission, submit };

@@ -23,7 +23,9 @@ function storageKey(promptType: ComponentType): string {
 
 export function clearPromptStores(): void {
   for (const [promptType, storeDef] of promptStores) {
-    storeDef().$dispose();
+    const store = storeDef();
+    store.$reset();
+    store.$dispose();
     localStorage.removeItem(storageKey(promptType));
   }
   promptStores.clear();

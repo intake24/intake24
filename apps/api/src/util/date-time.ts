@@ -48,3 +48,17 @@ export function getTimestampedFileName(baseName: string, extension: string): str
   const timestamp = formatDate(new Date(), 'yyyyMMdd-HHmm');
   return `${baseName}-${timestamp}.${extension}`;
 }
+
+/**
+ * Start of the client's calendar day as an absolute instant
+ *
+ * @param {number} tzOffset client's `Date.getTimezoneOffset()` in minutes (positive west of UTC)
+ * @param {Date} [now]
+ * @returns {Date}
+ */
+export function clientStartOfDay(tzOffset: number, now: Date = new Date()): Date {
+  const day = 24 * 60 * 60 * 1000;
+  const offset = tzOffset * 60 * 1000;
+
+  return new Date(Math.floor((now.getTime() - offset) / day) * day + offset);
+}
