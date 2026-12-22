@@ -37,7 +37,7 @@
     "changelog": "conventional-changelog -p angular --stdout",
     "release": "pnpm unrun scripts/release.ts",
     "lint": "eslint . --fix",
-    "test": "pnpm test:unit && test:integration",
+    "test": "pnpm test:unit && pnpm test:integration",
     "test:unit": "pnpm test:unit:apps && pnpm test:unit:pkgs",
     "test:unit:apps": "pnpm --filter \"./apps/*\" test:unit",
     "test:unit:pkgs": "pnpm --filter \"./packages/{common,common-backend,i18n,ui}\" test:unit",

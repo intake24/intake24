@@ -136,7 +136,7 @@ export default class Cache extends HasRedisClient {
     const serialised = mapValues(keyValues, v => stringify(v));
 
     if (!ttl) {
-      const result = await this.redis.mset(keyValues);
+      const result = await this.redis.mset(serialised);
       return !!result;
     }
 

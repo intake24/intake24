@@ -385,9 +385,6 @@ export async function initDbSystem({ superuser }: InitDbSystemArgs): Promise<voi
 
     log.success('System databases initialized successfully.');
   }
-  catch (error) {
-    log.error(`Error initializing system databases: ${error}`);
-  }
   finally {
     await db.close();
   }

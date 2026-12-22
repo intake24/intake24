@@ -28,8 +28,7 @@ export const personalAccessToken = contract.router({
       name: z.string().min(3).max(128),
       expiresAt: z.coerce
         .date()
-        .min(new Date())
-        .max(addYears(new Date(), 2))
+        .refine(val => val > new Date() && val < addYears(new Date(), 2))
         .transform(val => endOfDay(new Date(val))),
     }),
     responses: {

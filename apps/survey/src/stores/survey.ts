@@ -592,7 +592,6 @@ export const useSurvey = defineStore('survey', {
     addMeal(data: MealCreationState, locale: string) {
       const { time, ...mealRest } = data;
 
-      const id = getEntityId();
       const { time: defaultMealTime, ...defaultMealRest } = this.defaultSchemeMeals?.find(item => item.name[locale] === data.name[locale]) ?? {};
       const defaultTime = time ?? toTime(defaultMealTime ?? '8:00');
 
@@ -610,7 +609,7 @@ export const useSurvey = defineStore('survey', {
         mode: 'manual',
       });
 
-      return id;
+      return meal.id;
     },
 
     addMealFlag(mealId: string, flag: MealFlag | MealFlag[]) {

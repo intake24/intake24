@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 export const time = z.object({
-  hours: z.number(),
-  minutes: z.number(),
+  hours: z.number().int().min(0).max(23),
+  minutes: z.number().int().min(0).max(59),
 });
 export type Time = z.infer<typeof time>;
 

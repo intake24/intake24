@@ -33,7 +33,7 @@ export const surveyAttributes = z.object({
   authUrlTokenCharset: z.string().max(128).nullable().refine(value => !value || value.split('').length === [
     ...new Set(value.split('')),
   ].length),
-  authUrlTokenLength: z.number().min(12).max(128).nullable(),
+  authUrlTokenLength: z.number().int().min(12).max(128).nullable(),
   authCaptcha: z.boolean(),
   authModes: z.enum(surveyAuthModes).array(),
   suspensionReason: z.string().max(512).nullable(),
