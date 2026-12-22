@@ -4,11 +4,10 @@ import type { ExportFieldInfo, ExportRow } from './data-export-fields';
 import type { IoC } from '@intake24/api/ioc';
 import type { ExportSection } from '@intake24/common/surveys';
 import type { JobParams } from '@intake24/common/types';
-import type { Job, StreamFindOptions, SurveySubmissionAttributes } from '@intake24/db';
+import type { StreamFindOptions, SurveySubmissionAttributes } from '@intake24/db';
 
 import { Readable } from 'node:stream';
 
-import { Transform } from '@json2csv/node';
 import { format as formatDate } from 'date-fns';
 import { groupBy } from 'lodash-es';
 import { literal, Op } from 'sequelize';
@@ -27,15 +26,9 @@ export type DataExportOptions = {
   total: number;
 };
 
-export type SyncStreamOutput = {
-  filename: string;
-  stream: Transform<SurveySubmissionFood, ExportRow>;
-};
-
 function dataExportService({
   dataExportMapper,
-  scheduler,
-}: Pick<IoC, 'dataExportMapper' | 'scheduler'>) {
+}: Pick<IoC, 'dataExportMapper'>) {
   /**
    * Scope to query submission foods and missing foods records
    *
@@ -273,50 +266,11 @@ function dataExportService({
     };
   };
 
-  /**
-   * Push data export job to queue
-   *
-   * @param {DataExportInput} input
-   * @returns {Promise<Job>}
-   */
-  const queueExportJob = async (input: DataExportInput): Promise<Job> => {
-    const { userId, ...params } = input;
-
-    return scheduler.jobs.addJob({ type: 'SurveyDataExport', userId, params });
-  };
-
-  /**
-   * Generate CSV stream for http response
-   *
-   * @param {DataExportInput} input
-   * @returns {Promise<SyncStreamOutput>}
-   */
-  const syncStream = async (input: DataExportInput): Promise<SyncStreamOutput> => {
-    const { options, fields, filename } = await prepareExportInfo(input);
-
-    const foods = SurveySubmissionFood.findAllWithStream(options.foods);
-    const transform = new Transform({ fields, withBOM: true }, {}, { objectMode: true });
-
-    foods.on('error', (err) => {
-      throw err;
-    });
-
-    transform.on('error', (err) => {
-      throw err;
-    });
-
-    const stream = foods.pipe(transform);
-
-    return { filename, stream };
-  };
-
   return {
     getSubmissionOptions,
     getSubmissionsWithStream,
     getExportFields,
     prepareExportInfo,
-    queueExportJob,
-    syncStream,
   };
 }
 

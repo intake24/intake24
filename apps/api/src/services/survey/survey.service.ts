@@ -579,34 +579,6 @@ function surveyService({
     return urls;
   };
 
-  const followUp = async (slug: string, userId: string, tzOffset: number): Promise<SurveyUserInfoResponse> => {
-    const survey = await Survey.findBySlug(slug, {
-      attributes: [
-        'id',
-        'feedbackSchemeId',
-        'maximumTotalSubmissions',
-        'maximumDailySubmissions',
-        'numberOfSubmissionsForFeedback',
-      ],
-      include: [
-        {
-          association: 'surveyScheme',
-          attributes: ['prompts'],
-          required: true,
-        },
-      ],
-    });
-    if (!survey)
-      throw new NotFoundError();
-
-    const [followUpUrl, showFeedback] = await Promise.all([
-      getFollowUpUrl(survey, userId),
-      userInfo(survey, userId, tzOffset),
-    ]);
-
-    return { ...showFeedback, followUpUrl };
-  };
-
   const requestHelp = async (params: JobParams['SurveyHelpRequestNotification']) => {
     const { userId } = params;
 
@@ -652,7 +624,6 @@ function surveyService({
     clearSession,
     getSubmissions,
     getFollowUpUrl,
-    followUp,
     requestHelp,
     storeRating,
     getSearchSettings,

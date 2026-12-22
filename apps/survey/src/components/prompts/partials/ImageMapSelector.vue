@@ -92,9 +92,9 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import { useDisplay } from 'vuetify';
 
 import { ImagePlaceholder } from '@intake24/survey/components/elements';
+import { useImageMap } from '@intake24/ui';
 
 import PinchZoomImageMapSelector from './PinchZoomImageMapSelector.vue';
-import { useImageMap } from './use-image-map';
 
 defineOptions({ name: 'ImageMapSelector' });
 
@@ -140,7 +140,7 @@ const { width } = useElementSize(img);
 const screenHeight = ref(0);
 const screenWidth = ref(0);
 
-const { hoverIndex, label, objects } = useImageMap(props, width);
+const { hoverIndex, label, objects } = useImageMap(props, width, () => props.labels.objects);
 
 const isDisabled = computed(() =>
   typeof props.disabled === 'undefined'
