@@ -10,6 +10,7 @@ import stringify from 'safe-stable-stringify';
 import { UAParser } from 'ua-parser-js';
 
 import { externalSources as externalSourceProviders } from '@intake24/common/prompts';
+import { netPortionWeight } from '@intake24/common/surveys';
 import { fromTime } from '@intake24/common/util';
 import {
   NutrientTableCsvMappingField,
@@ -327,7 +328,9 @@ function dataExportFields() {
       id: 'selectedAltName',
       label: 'Alt. name (if selected)',
       value: ({ food }: ExportRow) =>
-        food instanceof SurveySubmissionFood ? food.selectedAltName : undefined,
+        food instanceof SurveySubmissionFood
+          ? food.selectedAltName
+          : undefined,
     },
     { id: 'reasonableAmount', label: 'Reasonable amount', value: 'food.reasonableAmount' },
     {
@@ -461,7 +464,6 @@ function dataExportFields() {
         ? stringify(food.portionSize)
         : undefined,
     },
-    // servingWeight - leftoversWeight
     {
       id: 'portionWeight',
       label: 'Portion Weight',
@@ -473,7 +475,7 @@ function dataExportFields() {
         if (typeof servingWeight !== 'number' || typeof leftoversWeight !== 'number')
           return undefined;
 
-        return servingWeight - leftoversWeight;
+        return netPortionWeight(servingWeight, leftoversWeight);
       },
     },
   ];

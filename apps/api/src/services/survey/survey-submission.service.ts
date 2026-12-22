@@ -25,6 +25,7 @@ import type {
 import { randomUUID } from 'node:crypto';
 
 import { NotFoundError } from '@intake24/api/http/errors';
+import { netPortionWeight } from '@intake24/common/surveys';
 import {
   Food,
   Survey,
@@ -172,7 +173,7 @@ function surveySubmissionService({
     }, {});
 
     // Collect food composition nutrients
-    const portionSizeWeight = (portionSize.servingWeight ?? 0) - (portionSize.leftoversWeight ?? 0);
+    const portionSizeWeight = netPortionWeight(portionSize.servingWeight ?? 0, portionSize.leftoversWeight ?? 0);
 
     collectedData.nutrients = nutrientTableRecord.nutrients.reduce<Dictionary>(
       (acc, { nutrientTypeId, unitsPer100g }) => {
@@ -300,7 +301,7 @@ function surveySubmissionService({
           return collectedFoods;
         }
 
-        const portionSizeWeight = (portionSize.servingWeight ?? 0) - (portionSize.leftoversWeight ?? 0);
+        const portionSizeWeight = netPortionWeight(portionSize.servingWeight ?? 0, portionSize.leftoversWeight ?? 0);
         const id = randomUUID();
 
         collectedFoods.inputs.push({

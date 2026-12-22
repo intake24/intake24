@@ -437,3 +437,7 @@ export const portionSizeStates = z.object({
 });
 export type PortionSizeStates = z.infer<typeof portionSizeStates>;
 export type PortionSizeState = PortionSizeStates[keyof PortionSizeStates];
+
+export function netPortionWeight(servingWeight: number, leftoversWeight: number): number {
+  return Math.max(0, servingWeight - leftoversWeight);
+}
