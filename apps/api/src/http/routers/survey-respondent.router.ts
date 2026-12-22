@@ -11,7 +11,7 @@ import { authenticatedUserKey } from '@intake24/api/http/rate-limit';
 import ioc from '@intake24/api/ioc';
 import { contract } from '@intake24/common/contracts';
 import { flattenSchemeWithSection, groupSchemeMultiPrompts, isMealSection } from '@intake24/common/surveys';
-import { merge } from '@intake24/common/util';
+import { escapeLike, merge } from '@intake24/common/util';
 import { FAQ, SplitWord, Survey } from '@intake24/db';
 
 export function surveyRespondent() {
@@ -33,7 +33,9 @@ export function surveyRespondent() {
             association: 'surveys',
             attributes: ['id'],
             where: {
-              slug: { [Op.iLike]: slug },
+              slug: {
+                [Op.iLike]: escapeLike(slug),
+              },
             },
           },
         ],

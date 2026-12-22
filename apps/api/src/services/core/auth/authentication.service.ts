@@ -23,6 +23,7 @@ import { captcha as captchaCheck } from '@intake24/api/http/rules';
 import { btoa } from '@intake24/api/util';
 import { supportedAlgorithms } from '@intake24/common-backend';
 import { createAmrMethod, surveyRespondent } from '@intake24/common/security';
+import { escapeLike } from '@intake24/common/util';
 import { MFADevice, Survey, User } from '@intake24/db';
 
 export type LoginCredentials<T extends FrontEnd = FrontEnd> = {
@@ -397,7 +398,9 @@ function authenticationService({
               association: 'survey',
               attributes: ['authCaptcha', 'slug'],
               where: {
-                slug: { [Op.iLike]: slug },
+                slug: {
+                  [Op.iLike]: escapeLike(slug),
+                },
               },
             },
           ],

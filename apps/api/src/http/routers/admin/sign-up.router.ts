@@ -1,6 +1,6 @@
 import { initServer } from '@ts-rest/express';
 
-import { ValidationError } from '@intake24/api/http/errors';
+import { ForbiddenError, ValidationError } from '@intake24/api/http/errors';
 import { unique } from '@intake24/api/http/rules';
 import ioc from '@intake24/api/ioc';
 import { contract } from '@intake24/common/contracts';
@@ -28,6 +28,9 @@ export function signUp() {
         body: { name, email, phone, password, captcha },
         headers: { 'user-agent': userAgent },
       } = req;
+
+      if (!req.scope.cradle.aclConfig.signup.enabled)
+        throw new ForbiddenError();
 
       await captchaCheck(captcha, ioc.cradle.servicesConfig.captcha);
       await uniqueMiddleware(email);

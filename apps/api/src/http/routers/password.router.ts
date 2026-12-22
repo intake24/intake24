@@ -61,19 +61,30 @@ export function password() {
         ],
       });
 
-      if (!passwordReset) {
-        throw new ValidationError(
-          `It looks like this link is invalid / expired. Please check your email or request another link.`,
-          { path: 'token' },
-        );
-      }
+      const invalidLink = () => new ValidationError(
+        `It looks like this link is invalid / expired. Please check your email or request another link.`,
+        { path: 'token' },
+      );
 
-      const { userId } = passwordReset;
+      if (!passwordReset)
+        throw invalidLink();
 
-      await Promise.all([
-        req.scope.cradle.adminUserService.updatePassword(userId, password),
-        passwordReset.destroy(),
-      ]);
+      const { id, userId } = passwordReset;
+
+      await req.scope.cradle.db.system.transaction(async (transaction) => {
+        if (!(await UserPasswordReset.destroy({
+          where: { id },
+          transaction,
+        }))) {
+          throw invalidLink();
+        }
+
+        await UserPasswordReset.destroy({
+          where: { userId },
+          transaction,
+        });
+        await req.scope.cradle.adminUserService.updatePassword(userId, password, transaction);
+      });
 
       return { status: 200, body: undefined };
     },

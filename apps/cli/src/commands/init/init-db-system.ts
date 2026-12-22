@@ -36,6 +36,7 @@ import {
   readyMealPrompt,
   submitPrompt,
 } from '@intake24/common/prompts';
+import { strongPassword } from '@intake24/common/security';
 import { defaultExport, defaultMeals, defaultSchemeSettings } from '@intake24/common/surveys';
 import { JsonValue, KyselyDatabases } from '@intake24/db';
 
@@ -511,6 +512,12 @@ export default async (): Promise<void> => {
 
   if (superuser.password !== superuser.passwordConfirm) {
     cancel('Superuser creation aborted: passwords do not match.');
+    return;
+  }
+
+  const passwordCheck = strongPassword.safeParse(superuser.password);
+  if (!passwordCheck.success) {
+    cancel(`Superuser creation aborted: ${passwordCheck.error.issues[0].message}.`);
     return;
   }
 

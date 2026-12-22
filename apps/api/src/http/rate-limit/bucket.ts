@@ -36,7 +36,7 @@ export function createBucket(
     limit,
     skipSuccessfulRequests: count === 'failures',
     skipFailedRequests: count === 'successes',
-    skip: req => ['127.0.0.1', '::1'].includes(req.ip ?? '') || !!skip?.(req) || key(req) === undefined,
+    skip: req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.ip ?? '') || !!skip?.(req) || key(req) === undefined,
     keyGenerator: (req) => {
       const value = key(req);
       if (value === undefined)

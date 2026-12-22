@@ -30,7 +30,8 @@ export default class PasswordShiro implements PasswordAlgorithm {
         digest = hashInner.digest();
       }
 
-      resolve(digest.compare(Buffer.from(hashedPassword.hash, 'base64')) === 0);
+      const expected = Buffer.from(hashedPassword.hash, 'base64');
+      resolve(digest.length === expected.length && crypto.timingSafeEqual(digest, expected));
     });
   }
 }

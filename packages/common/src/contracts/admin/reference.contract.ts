@@ -1,5 +1,4 @@
 import { initContract } from '@ts-rest/core';
-import validator from 'validator';
 import { z } from 'zod';
 
 import { bigIntString, databaseTypes } from '@intake24/common/types';
@@ -218,7 +217,7 @@ export const reference = initContract().router({
     method: 'GET',
     path: '/admin/references/nutrient-types',
     query: bigIntQuery.extend({
-      nutrientTableId: z.string().min(1).transform(val => validator.escape(val)).optional(),
+      nutrientTableId: z.string().min(1).optional(),
     }),
     responses: {
       200: z.object({

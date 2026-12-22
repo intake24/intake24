@@ -47,6 +47,10 @@ describe('generic rate limit', () => {
     expect((await get('203.0.113.2')).status).toBe(200);
   });
 
+  it.each(['127.0.0.1', '::1', '::ffff:127.0.0.1'])('should not limit localhost requests (%s)', async (ip) => {
+    await exhaust(3, ip);
+  });
+
   it('should limit authenticated requests per user, not per IP', async () => {
     const alice = token('1', ['survey', 'access']);
     const bob = token('2', ['survey', 'access']);

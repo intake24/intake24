@@ -1,6 +1,10 @@
 import validator from 'validator';
 import { z } from 'zod';
 
+// bcrypt ignores input past 72 bytes, so a longer password would match any password sharing its first 72 bytes
+const withinHashLimit = (val: string) => new TextEncoder().encode(val).length <= 72;
+const tooLong = { message: 'Password is too long' };
+
 export const strongPassword = z.string().refine(val =>
   validator.isStrongPassword(val, {
     minLength: 10,
@@ -8,7 +12,7 @@ export const strongPassword = z.string().refine(val =>
     minUppercase: 1,
     minNumbers: 1,
     minSymbols: 0,
-  }), { message: 'Weak password' });
+  }), { message: 'Weak password' }).refine(withinHashLimit, tooLong);
 
 export const strongPasswordOptional = z.string().nullish().transform(val => val ?? undefined).refine((val) => {
   if (!val)
@@ -21,7 +25,7 @@ export const strongPasswordOptional = z.string().nullish().transform(val => val 
     minNumbers: 1,
     minSymbols: 0,
   });
-}, { message: 'Weak password' });
+}, { message: 'Weak password' }).refine(val => !val || withinHashLimit(val), tooLong);
 
 export const strongPasswordWithConfirm = z.object({
   password: strongPassword,

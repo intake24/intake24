@@ -29,6 +29,7 @@ import {
 } from 'sequelize-typescript';
 
 import { surveyPermissions } from '@intake24/common/security';
+import { escapeLike } from '@intake24/common/util';
 
 import BaseModel from '../model';
 import ClientErrorReport from './client-error-report';
@@ -385,7 +386,9 @@ export default class Survey extends BaseModel<
     return Survey.findOne({
       where: {
         ...where,
-        slug: { [Op.iLike]: slug },
+        slug: {
+          [Op.iLike]: escapeLike(slug),
+        },
       },
       ...rest,
     });

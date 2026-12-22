@@ -103,3 +103,7 @@ export function excelColumnToOffset(column: string): number {
 export function toStandardUnitId(value: string): string {
   return slugify(value, { replacement: '_', lower: true, strict: true });
 }
+
+export function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}

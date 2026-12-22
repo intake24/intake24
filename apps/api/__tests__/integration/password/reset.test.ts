@@ -132,7 +132,19 @@ export default () => {
     });
   });
 
-  it('should return 200', async () => {
+  const resetPassword = (resetToken: string) => request(suite.app)
+    .post(url)
+    .set('Accept', 'application/json')
+    .send({
+      email,
+      token: resetToken,
+      password: 'newPassword123',
+      passwordConfirm: 'newPassword123',
+    });
+
+  it('should return 200 and invalidate other reset links', async () => {
+    const other = await UserPasswordReset.create({ userId, token: 'otherResetToken' });
+
     const { status, body } = await request(suite.app)
       .post(url)
       .set('Accept', 'application/json')
@@ -145,5 +157,17 @@ export default () => {
 
     expect(status).toBe(200);
     expect(body).toBeEmpty();
+    expect((await resetPassword(other.token)).status).toBe(400);
+  });
+
+  it('should accept a reset token only once under concurrent requests', async () => {
+    const { token: concurrentToken } = await UserPasswordReset.create({ userId, token: 'concurrentResetToken' });
+
+    const statuses = await Promise.all([
+      resetPassword(concurrentToken),
+      resetPassword(concurrentToken),
+    ]);
+
+    expect(statuses.map(({ status }) => status).sort()).toEqual([200, 400]);
   });
 };

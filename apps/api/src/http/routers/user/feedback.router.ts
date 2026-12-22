@@ -5,6 +5,7 @@ import { authenticatedUserKey } from '@intake24/api/http/rate-limit';
 import ioc from '@intake24/api/ioc';
 import { abortOnClose } from '@intake24/api/util';
 import { contract } from '@intake24/common/contracts';
+import { escapeLike } from '@intake24/common/util';
 import { Survey, SurveySubmission, UserSurveyAlias } from '@intake24/db';
 
 import { ForbiddenError, NotFoundError } from '../../errors';
@@ -74,7 +75,9 @@ export function feedback() {
             {
               association: 'survey',
               where: {
-                slug: { [Op.iLike]: slug },
+                slug: {
+                  [Op.iLike]: escapeLike(slug),
+                },
               },
               attributes: ['id', 'slug'],
               include: [

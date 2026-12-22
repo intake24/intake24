@@ -97,7 +97,7 @@ function surveyService({
       .returning('count')
       .executeTakeFirstOrThrow();
 
-    const username = `${slug}${count}`;
+    const username = `${survey.slug}${count}`;
     const password = randomString(12);
 
     const respondent = await adminSurveyService.createRespondent(survey, { username, password });

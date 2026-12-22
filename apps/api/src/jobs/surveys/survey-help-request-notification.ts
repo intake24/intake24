@@ -6,6 +6,7 @@ import type { Survey } from '@intake24/db';
 import nunjucks from 'nunjucks';
 import { Op } from 'sequelize';
 
+import { escapeLike } from '@intake24/common/util';
 import { UserSurveyAlias } from '@intake24/db';
 
 import BaseJob from '../job';
@@ -71,7 +72,9 @@ export default class SurveyHelpRequestNotification extends BaseJob<'SurveyHelpRe
           association: 'survey',
           attributes: ['id', 'slug', 'name', 'supportEmail'],
           where: {
-            slug: { [Op.iLike]: surveySlug },
+            slug: {
+              [Op.iLike]: escapeLike(surveySlug),
+            },
           },
         },
       ],
