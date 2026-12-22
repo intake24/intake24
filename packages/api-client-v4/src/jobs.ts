@@ -1,5 +1,5 @@
 import type { BaseClientV4 } from './base-client-v4';
-import type { JobEntry } from '@intake24/common/types/http/admin';
+import type { JobAttributes } from '@intake24/common/types/http/admin';
 
 async function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -14,11 +14,11 @@ export class JobsApiV4 {
     this.baseClient = baseClient;
   }
 
-  public async get(jobId: string): Promise<JobEntry | null> {
-    return this.baseClient.getOptional<JobEntry>(`${JobsApiV4.apiPath}/${jobId}}`);
+  public async get(jobId: string): Promise<JobAttributes | null> {
+    return this.baseClient.getOptional<JobAttributes>(`${JobsApiV4.apiPath}/${jobId}`);
   }
 
-  public async await(jobId: string, timeoutMs: number): Promise<JobEntry> {
+  public async await(jobId: string, timeoutMs: number): Promise<JobAttributes> {
     const startTime = Date.now();
 
     for (;;) {
