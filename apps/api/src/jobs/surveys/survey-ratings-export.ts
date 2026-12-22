@@ -97,6 +97,9 @@ export default class SurveyRatingsExport extends BaseJob<'SurveyRatingsExport'> 
           ],
         },
       ],
+      order: [
+        ['id', 'ASC'],
+      ],
     });
     const transform = new Transform(
       {

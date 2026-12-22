@@ -151,97 +151,62 @@ function dataExportService({
   };
 
   /**
-   * Query the foods | missing foods and push to stream
+   * Query the foods | missing foods in batches of meals
    *
-   * @param {Readable} inputStream
    * @param {SubmissionFindOptions} options
-   * @returns {Promise<void>}
+   * @returns {AsyncGenerator<ExportRow>}
    */
-  const performSubmissionsSearch = async (
-    inputStream: Readable,
-    options: SubmissionFindOptions,
-  ): Promise<void> => {
-    const {
-      batchSize = 25,
-      limit,
-      offset: startOffset = 0,
-      attributes,
-      ...params
-    } = options.meals;
+  async function* searchSubmissions(options: SubmissionFindOptions): AsyncGenerator<ExportRow> {
+    const { batchSize = 25, ...params } = options.meals;
 
-    try {
-      const max = limit ?? (await SurveySubmissionMeal.count(params));
+    let currentIndex = 0;
+    let prevSubmissionId: string | undefined;
 
-      const offsets = [];
-      let start = startOffset;
+    for (let offset = 0, more = true; more; offset += batchSize) {
+      const meals = await SurveySubmissionMeal.findAll({ ...params, offset, limit: batchSize });
+      more = meals.length === batchSize;
 
-      while (start < max) {
-        offsets.push(start);
-        start += batchSize;
+      const mealId: string[] = [];
+      const mealIndex: Record<string, number> = {};
+
+      for (const { id, surveySubmissionId } of meals) {
+        if (surveySubmissionId !== prevSubmissionId)
+          currentIndex = 0;
+
+        prevSubmissionId = surveySubmissionId;
+        mealId.push(id);
+        mealIndex[id] = currentIndex++;
       }
 
-      let currentIndex = 0;
+      const [foods, missingFoods] = await Promise.all([
+        SurveySubmissionFood.findAll({
+          ...options.foods,
+          where: { mealId },
+        }),
+        SurveySubmissionMissingFood.findAll({
+          ...options.missingFoods,
+          where: { mealId },
+        }),
+      ]);
 
-      for (const offset of offsets) {
-        const difference = batchSize + offset - max;
-        const meals = await SurveySubmissionMeal.findAll({
-          ...params,
-          attributes,
-          offset,
-          limit: difference > 0
-            ? batchSize - difference
-            : batchSize,
-        });
+      const groupedFoods = groupBy(foods, 'mealId');
+      const groupedMissingFoods = groupBy(missingFoods, 'mealId');
 
-        const mealId: string[] = [];
-        const mealIndex: Record<string, number> = {};
+      for (const id of mealId) {
+        const mealFoods = [
+          ...(groupedFoods[id] ?? []),
+          ...(groupedMissingFoods[id] ?? []),
+        ].sort(({ index: a }, { index: b }) => a - b);
 
-        const mealCount = meals.length;
-        meals.forEach(({ id, surveySubmissionId }, index, array) => {
-          mealId.push(id);
-          mealIndex[id] = currentIndex;
-
-          currentIndex++;
-
-          if (index + 1 < mealCount && surveySubmissionId !== array.at(index + 1)?.surveySubmissionId)
-            currentIndex = 0;
-        });
-
-        const [foods, missingFoods] = await Promise.all([
-          SurveySubmissionFood.findAll({
-            ...options.foods,
-            where: { mealId },
-          }),
-          SurveySubmissionMissingFood.findAll({
-            ...options.missingFoods,
-            where: { mealId },
-          }),
-        ]);
-
-        const groupedFoods = groupBy(foods, 'mealId');
-        const groupedMissingFoods = groupBy(missingFoods, 'mealId');
-
-        for (const id of mealId) {
-          [
-            ...(groupedFoods[id] ?? []),
-            ...(groupedMissingFoods[id] ?? []),
-          ]
-            .sort(({ index: a }, { index: b }) => a - b)
-            .forEach(food => inputStream.push({
-              food,
-              custom: { mealIndex: mealIndex[id] },
-            }));
+        for (const food of mealFoods) {
+          yield {
+            food,
+            custom: { mealIndex: mealIndex[id] },
+          };
         }
       }
-
-      inputStream.push(null);
     }
-    catch (err) {
-      inputStream.destroy(err instanceof Error
-        ? err
-        : undefined);
-    }
-  };
+  }
 
   /**
    * Get streamed submissions
@@ -249,14 +214,8 @@ function dataExportService({
    * @param {SubmissionFindOptions} options
    * @returns {Readable}
    */
-  const getSubmissionsWithStream = (options: SubmissionFindOptions): Readable => {
-    const inputStream = new Readable({ objectMode: true });
-    inputStream._read = () => {};
-
-    performSubmissionsSearch(inputStream, options);
-
-    return inputStream;
-  };
+  const getSubmissionsWithStream = (options: SubmissionFindOptions): Readable =>
+    Readable.from(searchSubmissions(options));
 
   /**
    * Sort and prepare export fields

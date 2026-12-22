@@ -143,102 +143,38 @@ export default class Model<
     return { data, meta };
   }
 
-  /**
-   * Batch-like stream helpers
-   * based on https://github.com/nkovalenko93/sequelize-stream
-   * and adopted for TS codebase
-   */
+  public static async* findAllInBatches<M extends Model = Model>(
+    this: BaseModelStatic<M>,
+    { batchSize = 100, limit, offset = 0, transform, ...params }: StreamFindOptions<M['_attributes']>,
+  ): AsyncGenerator<any> {
+    // TODO: fix with sequelize types
+    const model = this as BaseModelCtor<M>;
+    const end = limit === undefined
+      ? Infinity
+      : offset + limit;
 
-  /**
-   * Helper for streamed Model.findAll
-   *
-   * @static
-   * @template M
-   * @param {BaseModelCtor<M>} this
-   * @param {Readable} inputStream
-   * @param {StreamFindOptions<M['_attributes']>} options
-   * @returns {Promise<void>}
-   * @memberof Model
-   */
-  public static async performSearch<M extends Model<M>>(
-    this: BaseModelCtor<M>,
-    inputStream: Readable,
-    options: StreamFindOptions<M['_attributes']>,
-  ): Promise<void> {
-    const {
-      batchSize = 100,
-      limit,
-      offset: startOffset = 0,
-      include,
-      transform,
-      attributes,
-      ...params
-    } = options;
+    for (let start = offset; start < end; start += batchSize) {
+      const items = await model.findAll<M>({
+        ...params,
+        offset: start,
+        limit: Math.min(batchSize, end - start),
+      });
 
-    try {
-      const max = limit ?? (await this.count(params));
-
-      const offsets = [];
-      let start = startOffset;
-
-      while (start < max) {
-        offsets.push(start);
-        start += batchSize;
+      for (const item of items) {
+        yield transform
+          ? await transform(item)
+          : item;
       }
 
-      for (const offset of offsets) {
-        const difference = batchSize + offset - max;
-        const items = await this.findAll<M>({
-          ...params,
-          attributes,
-          include,
-          offset,
-          limit: difference > 0
-            ? batchSize - difference
-            : batchSize,
-        });
-
-        if (transform) {
-          for (const item of items) {
-            const transformedItem = await transform(item);
-            inputStream.push(transformedItem);
-          }
-        }
-        else {
-          items.forEach(item => inputStream.push(item));
-        }
-      }
-
-      inputStream.push(null);
-    }
-    catch (err) {
-      inputStream.destroy(err instanceof Error
-        ? err
-        : undefined);
+      if (items.length < batchSize)
+        return;
     }
   }
 
-  /**
-   * Streamed Model.findAll
-   *
-   * @static
-   * @template M
-   * @param {BaseModelStatic<M>} this
-   * @param {StreamFindOptions<M['_attributes']>} [options]
-   * @returns {Readable}
-   * @memberof Model
-   */
   public static findAllWithStream<M extends Model = Model>(
     this: BaseModelStatic<M>,
     options: StreamFindOptions<M['_attributes']> = {},
   ): Readable {
-    // TODO: fix with sequelize types
-    const model = this as BaseModelCtor<M>;
-
-    const inputStream = new Readable({ objectMode: true });
-    inputStream._read = () => {};
-    model.performSearch(inputStream, options);
-
-    return inputStream;
+    return Readable.from((this as BaseModelCtor<M>).findAllInBatches(options));
   }
 }

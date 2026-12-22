@@ -83,6 +83,9 @@ export default class SurveySessionsExport extends BaseJob<'SurveySessionsExport'
           where: { surveyId },
         },
       ],
+      order: [
+        ['id', 'ASC'],
+      ],
     });
 
     this.initProgress(total);
