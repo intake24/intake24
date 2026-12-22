@@ -3,6 +3,7 @@ import type { SplitListRequest } from '@intake24/common/types/http/admin';
 import request from 'supertest';
 
 import { suite } from '@intake24/api-tests/integration/helpers';
+import { SplitList } from '@intake24/db';
 
 export default () => {
   const baseUrl = '/api/admin/locales';
@@ -100,6 +101,27 @@ export default () => {
       expect(status).toBe(200);
       expect(body).toBeArray();
       expect(body).toIncludeSameMembers(splitLists);
+    });
+
+    it('should return 200 and delete removed records when new ones are added', async () => {
+      await suite.util.setPermission(permissions);
+
+      const [removed, kept] = splitLists;
+      const added = { localeId: kept.localeId, firstWord: 'fourth word', words: 'fourth1 fourth2' };
+
+      const { status } = await request(suite.app)
+        .post(url)
+        .set('Accept', 'application/json')
+        .set('Authorization', suite.bearer.user)
+        .send([kept, added]);
+
+      expect(status).toBe(200);
+
+      const records = await SplitList.findAll({
+        where: { localeId: kept.localeId },
+      });
+      expect(records.map(({ id }) => id)).not.toContain(removed.id);
+      expect(records.map(({ firstWord }) => firstWord)).toIncludeSameMembers([kept.firstWord, added.firstWord]);
     });
   });
 };

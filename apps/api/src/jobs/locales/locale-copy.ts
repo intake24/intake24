@@ -70,6 +70,9 @@ export default class LocaleCopy extends BaseJob<'LocaleCopy'> {
     const { code } = locale;
     const { code: sourceCode } = sourceLocale;
 
+    if (code === sourceCode)
+      throw new Error(`Job ${this.name}: Source and target locale are the same (${code}).`);
+
     const foodsPriorityTasks: ('categories' | 'foods' | 'synonymSets')[] = [];
     const foodsTasks: LocaleCopyFoodsSubTasks[] = [];
     const systemTasks: LocaleCopySystemSubTasks[] = [];

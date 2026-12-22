@@ -29,6 +29,7 @@ export default () => {
   describe('post /api/admin/locales/:localeId/split-words', splitWords.set);
   describe('get /api/admin/locales/:localeId/synonym-sets', synonymSets.get);
   describe('post /api/admin/locales/:localeId/synonym-sets', synonymSets.set);
+  describe('adminLocaleService.bulkUpdateSynonymSets', synonymSets.bulkUpdate);
 
   describe('/api/admin/locales/:localeId/standard-units', standardUnits);
 

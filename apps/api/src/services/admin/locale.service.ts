@@ -48,7 +48,7 @@ function adminLocaleService({ scheduler, cache, kyselyDb }: Pick<IoC, 'scheduler
   ) => {
     const { code } = await resolveLocale(localeId);
 
-    const ids = splitLists.map(({ id }) => id) as string[];
+    const ids = splitLists.map(({ id }) => id).filter(Boolean) as string[];
     await SplitList.destroy({
       where: {
         localeId: code,
@@ -105,7 +105,7 @@ function adminLocaleService({ scheduler, cache, kyselyDb }: Pick<IoC, 'scheduler
   ) => {
     const { code } = await resolveLocale(localeId);
 
-    const ids = splitWords.map(({ id }) => id) as string[];
+    const ids = splitWords.map(({ id }) => id).filter(Boolean) as string[];
     await SplitWord.destroy({
       where: {
         localeId: code,
@@ -162,7 +162,7 @@ function adminLocaleService({ scheduler, cache, kyselyDb }: Pick<IoC, 'scheduler
   ) => {
     const { code } = await resolveLocale(localeId);
 
-    const ids = synonymSets.map(({ id }) => id) as string[];
+    const ids = synonymSets.map(({ id }) => id).filter(Boolean) as string[];
     await SynonymSet.destroy({
       where: {
         localeId: code,
@@ -223,7 +223,7 @@ function adminLocaleService({ scheduler, cache, kyselyDb }: Pick<IoC, 'scheduler
   const setFoodBuilders = async (localeId: string | SystemLocale, foodBuilders: FoodBuilderRequest[]) => {
     const { code: localeCode } = await resolveLocale(localeId);
 
-    const ids = foodBuilders.map(({ id }) => id) as string[];
+    const ids = foodBuilders.map(({ id }) => id).filter(Boolean) as string[];
     await FoodBuilder.destroy({
       where: {
         localeId: localeCode,
@@ -509,9 +509,18 @@ function adminLocaleService({ scheduler, cache, kyselyDb }: Pick<IoC, 'scheduler
         .where('localeId', '=', localeId)
         .execute();
 
+      let builderSynonyms: { id: string; synonyms: string }[] = [];
+
       switch (onConflict) {
         case 'overwrite': {
           if (existingRows.length) {
+            builderSynonyms = await transaction
+              .selectFrom('foodBuilders')
+              .innerJoin('synonymSets', 'synonymSets.id', 'foodBuilders.synonymSetId')
+              .select(['foodBuilders.id', 'synonymSets.synonyms'])
+              .where('foodBuilders.localeId', '=', localeId)
+              .execute();
+
             await transaction
               .deleteFrom('synonymSets')
               .where('localeId', '=', localeId)
@@ -537,6 +546,19 @@ function adminLocaleService({ scheduler, cache, kyselyDb }: Pick<IoC, 'scheduler
         await transaction
           .insertInto('synonymSets')
           .values(input.map(({ synonyms }) => ({ localeId, synonyms })))
+          .execute();
+      }
+
+      for (const { id, synonyms } of builderSynonyms) {
+        await transaction
+          .updateTable('foodBuilders')
+          .set(eb => ({
+            synonymSetId: eb.selectFrom('synonymSets')
+              .select(eb => eb.fn.min('id').as('id'))
+              .where('localeId', '=', localeId)
+              .where('synonyms', '=', synonyms),
+          }))
+          .where('id', '=', id)
           .execute();
       }
 
