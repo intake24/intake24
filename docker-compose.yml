@@ -38,6 +38,14 @@ services:
     volumes:
       - data-redis:/data
 
+  mailpit:
+    image: axllent/mailpit
+    container_name: mailpit
+    restart: unless-stopped
+    ports:
+      - ${MAILPIT_SMTP_PORT:-1025}:1025
+      - ${MAILPIT_UI_PORT:-8025}:8025
+
 volumes:
   data-db:
   data-redis:
