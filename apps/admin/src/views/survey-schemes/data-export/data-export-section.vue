@@ -243,7 +243,7 @@ const fieldsAvailableToLoad = computed(
 );
 
 function tryLoadMoreFields(isIntersecting: boolean) {
-  if (isIntersecting && fieldsAvailableToLoad)
+  if (isIntersecting && fieldsAvailableToLoad.value)
     loadMoreFields();
 }
 

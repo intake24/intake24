@@ -3,7 +3,7 @@ import type { RequestOptions, SendResult } from 'web-push';
 import type { IoC } from '@intake24/api/ioc';
 import type { SubscriptionType } from '@intake24/common/types';
 
-import webPush, { WebPushError } from 'web-push';
+import * as webPush from 'web-push';
 
 import { UserSubscription } from '@intake24/db';
 
@@ -76,7 +76,7 @@ export default class Pusher {
         results.push(result);
       }
       catch (err) {
-        if (err instanceof WebPushError && err.statusCode === 410) {
+        if (err instanceof webPush.WebPushError && err.statusCode === 410) {
           subscription.destroy().catch((dbErr) => {
             const { message, name, stack } = dbErr;
             this.logger.error(`${name}: ${message}`, { stack });
