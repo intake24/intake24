@@ -6,12 +6,12 @@ include includes/security_headers_generic;
 
 set $DEFAULT "default-src 'self'";
 set $FONT "font-src 'self'";
-set $FRAME "frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://youtube.com https://www.youtube.com";
+set $FRAME "frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://challenges.cloudflare.com https://youtube.com https://www.youtube.com";
 set $IMG "img-src 'self' blob: data: https://*.google-analytics.com https://*.googletagmanager.com";
-set $SCRIPT "script-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://storage.googleapis.com https://*.googletagmanager.com";
+set $SCRIPT "script-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://challenges.cloudflare.com https://storage.googleapis.com https://*.googletagmanager.com";
 set $STYLE "style-src 'self' https://hcaptcha.com https://*.hcaptcha.com 'unsafe-inline'";
 set $BASE_URI "base-uri 'self'";
-set $CONNECT "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com";
+set $CONNECT "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://www.google.com/recaptcha/ https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com";
 set $FORM_ACTION "form-action 'self'";
 set $FRAME_ANC "frame-ancestors 'self'";
 set $OBJECT_SRC "object-src 'none'";

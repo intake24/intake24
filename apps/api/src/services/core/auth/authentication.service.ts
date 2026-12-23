@@ -267,7 +267,7 @@ function authenticationService({
           if (typeof captcha === 'undefined')
             // @ts-expect-error fix type
             return { surveyId, provider: 'captcha' };
-          else await captchaCheck(captcha, servicesConfig.captcha);
+          else await captchaCheck(captcha, servicesConfig.captcha, { action: 'login', remoteIp: remoteAddress });
         }
         catch {
           await signInService.log({ ...signInAttempt, message: `Invalid CAPTCHA challenge.` });

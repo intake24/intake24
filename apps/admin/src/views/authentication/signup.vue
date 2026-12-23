@@ -128,14 +128,14 @@
           </v-row>
           <v-row class="justify-center">
             <v-col cols="12" sm="6">
-              <v-btn block color="primary" :disabled="isAppLoading" rounded size="x-large" type="submit">
+              <v-btn block color="primary" :disabled="isAppLoading" :loading="captchaEl?.pending" rounded size="x-large" type="submit">
                 {{ $t('common.signup._') }}
               </v-btn>
             </v-col>
           </v-row>
         </v-container>
       </v-card-text>
-      <captcha ref="captchaEl" @expired="expired" @verified="verified" />
+      <captcha ref="captchaEl" action="sign-up" @expired="expired" @verified="verified" />
     </v-form>
     <v-card-actions>
       <v-btn color="info" exact :to="{ name: 'login' }" variant="text">

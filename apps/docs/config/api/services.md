@@ -43,14 +43,13 @@ Client secret of the OpenID Connect provider.
 
 ## CAPTCHA
 
-Password recovery and user generation can be protected by captcha services.
+Admin sign-up, password recovery, survey login and user generation can be protected by captcha services.
 
 Implemented providers:
 
 - [hCAPTCHA](https://hcaptcha.com)
-- [Google reCAPTCHA](https://developers.google.com/recaptcha/intro)
-
-V2 (invisible) version is currently implemented.
+- [Google reCAPTCHA](https://developers.google.com/recaptcha/intro) - V2 (invisible)
+- [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
 
 ### Provider
 
@@ -58,7 +57,7 @@ Captcha provider to use. Captcha will be disabled if left empty.
 
 - object-path: `captcha.provider`
 - dotenv var: `CAPTCHA_PROVIDER`
-- type: `'h-captcha' | 're-captcha' | null`
+- type: `'h-captcha' | 're-captcha' | 'turnstile' | null`
 - default: `null`
 
 ### Secret key
@@ -67,6 +66,23 @@ Captcha provider to use. Captcha will be disabled if left empty.
 - dotenv var: `CAPTCHA_SECRET`
 - type: `string`
 - default: `''`
+
+### Hostnames
+
+Comma-separated list of frontend hostnames (admin and survey, without protocol or port) where captcha challenges can be solved. Tokens issued on any other hostname are rejected.
+
+Required for `turnstile`. Optional for other providers, hostname is not checked if left empty.
+
+- object-path: `captcha.hostnames`
+- dotenv var: `CAPTCHA_HOSTNAMES`
+- type: `string`
+- default: `''`
+
+Example: `CAPTCHA_HOSTNAMES=admin.example.com,survey.example.com`
+
+::: tip
+Turnstile also receives the client IP address. If the API server runs behind a reverse proxy, configure [trusted proxies](/config/api/security), otherwise the proxy address is sent instead.
+:::
 
 ## Communications
 

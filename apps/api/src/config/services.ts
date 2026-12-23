@@ -36,11 +36,26 @@ export function parseOidcConfig(env: NodeJS.ProcessEnv) {
   return config;
 }
 
+export const captchaConfigSchema = z.object({
+  provider: z.enum(captchaProviders).nullable().default(null),
+  secret: z.string().default(''),
+  hostnames: z.string().default('').transform(val =>
+    val.split(',').map(hostname => hostname.trim().toLowerCase()).filter(Boolean),
+  ).pipe(z.array(z.hostname({
+    error: ({ input }) => `Invalid hostname '${input}' in CAPTCHA_HOSTNAMES. Expected hostname without protocol, port or path.`,
+  }))),
+}).superRefine(({ provider, hostnames }, ctx) => {
+  if (provider === 'turnstile' && !hostnames.length) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Turnstile requires CAPTCHA_HOSTNAMES. See https://docs.intake24.org/config/api/services#captcha',
+      path: ['hostnames'],
+    });
+  }
+});
+
 export const servicesConfig = z.object({
-  captcha: z.object({
-    provider: z.enum(captchaProviders).nullable().default(null),
-    secret: z.string().default(''),
-  }),
+  captcha: captchaConfigSchema,
   webPush: z.object({
     subject: z.url({
       protocol: /^(?:https|mailto)$/,
@@ -106,6 +121,7 @@ const rawServicesConfig = {
   captcha: {
     provider: process.env.CAPTCHA_PROVIDER,
     secret: process.env.CAPTCHA_SECRET,
+    hostnames: process.env.CAPTCHA_HOSTNAMES,
   },
   webPush: {
     subject: process.env.WEBPUSH_SUBJECT,

@@ -5,7 +5,7 @@
         <v-card-text class="pa-6">
           <p>{{ $t('survey.generateUser.info1') }}</p>
           <p>{{ $t('survey.generateUser.info2') }}</p>
-          <v-btn v-if="!status" block class="my-5" color="primary" rounded size="x-large" @click="submit">
+          <v-btn v-if="!status" block class="my-5" color="primary" :loading="captchaEl?.pending" rounded size="x-large" @click="submit">
             {{ $t('survey.generateUser._') }}
           </v-btn>
           <template v-if="status">
@@ -59,7 +59,7 @@
           </v-btn>
         </v-card-text>
       </v-form>
-      <captcha ref="captchaEl" @expired="expired" @verified="verified" />
+      <captcha ref="captchaEl" action="generate-user" @expired="expired" @verified="verified" />
       <v-card-actions>
         <v-btn color="info" exact :to="{ name: 'survey-login', params: { surveyId } }" variant="text">
           <v-icon start>

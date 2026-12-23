@@ -9,11 +9,11 @@
           <v-icon class="pt-8 pb-12" size="96">
             fas fa-robot
           </v-icon>
-          <v-btn block color="primary" rounded size="x-large" type="submit">
+          <v-btn block color="primary" :loading="captchaEl?.pending" rounded size="x-large" type="submit">
             {{ $t('common.login.start') }}
           </v-btn>
         </v-card-text>
-        <captcha ref="captchaEl" @expired="expired" @verified="verified" />
+        <captcha ref="captchaEl" action="login" @expired="expired" @verified="verified" />
       </v-form>
     </app-entry-screen>
   </v-container>

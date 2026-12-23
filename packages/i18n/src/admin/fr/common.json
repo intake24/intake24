@@ -2,6 +2,9 @@
   "_": "Outil administrateur Intake24",
   "title": "Commun",
   "docs": "Docs",
+  "captcha": {
+    "failed": "La vérification de sécurité n'a pas pu être effectuée. Vérifiez votre connexion, désactivez les bloqueurs de contenu pour ce site et réessayez."
+  },
   "login": {
     "_": "Se connecter",
     "subtitle": "Connexion à un compte de l'outil adminstrateur de Intake24",

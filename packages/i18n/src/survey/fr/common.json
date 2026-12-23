@@ -6,6 +6,9 @@
     "_": "Bienvenue sur Intake24",
     "subtitle": "Intake24 est un outil utilisé dans le cadre d'études pour collecter des informations sur ce que les gens mangent et boivent."
   },
+  "captcha": {
+    "failed": "La vérification de sécurité n'a pas pu être effectuée. Vérifiez votre connexion, désactivez les bloqueurs de contenu pour ce site et réessayez."
+  },
   "login": {
     "_": "Se connecter",
     "start": "Commençons",

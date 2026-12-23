@@ -6,6 +6,9 @@
     "_": "Bem-vindo ao Intake24",
     "subtitle": "O Intake24 é um sistema informatizado de avaliação alimentar de código aberto, baseado no recordatório de 24 horas de múltiplas passagens."
   },
+  "captcha": {
+    "failed": "Não foi possível concluir a verificação de segurança. Verifique a sua ligação, desative os bloqueadores de conteúdo para este site e tente novamente."
+  },
   "login": {
     "_": "Iniciar sessão",
     "start": "Vamos começar",

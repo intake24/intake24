@@ -6,6 +6,9 @@
     "_": "Welcome to Intake24",
     "subtitle": "Intake24 is an open-source computerised dietary assessment system based on the multiple pass 24-hour recall."
   },
+  "captcha": {
+    "failed": "The security check could not be completed. Please check your connection, turn off any content blockers for this site and try again."
+  },
   "login": {
     "_": "Sign in",
     "start": "Let's get started",

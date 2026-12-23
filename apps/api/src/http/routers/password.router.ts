@@ -30,7 +30,10 @@ export function password() {
           body: { email, captcha },
           headers: { 'user-agent': userAgent },
         } = req;
-        await captchaCheck(captcha, ioc.cradle.servicesConfig.captcha);
+        await captchaCheck(captcha, ioc.cradle.servicesConfig.captcha, {
+          action: 'password-reset',
+          remoteIp: req.ip,
+        });
 
         await req.scope.cradle.scheduler.jobs.addJob({
           type: 'UserPasswordResetNotification',

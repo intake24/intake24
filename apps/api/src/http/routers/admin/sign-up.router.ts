@@ -32,7 +32,7 @@ export function signUp() {
       if (!req.scope.cradle.aclConfig.signup.enabled)
         throw new ForbiddenError();
 
-      await captchaCheck(captcha, ioc.cradle.servicesConfig.captcha);
+      await captchaCheck(captcha, ioc.cradle.servicesConfig.captcha, { action: 'sign-up', remoteIp: req.ip });
       await uniqueMiddleware(email);
 
       await req.scope.cradle.adminSignupService.signUp(
