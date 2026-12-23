@@ -1,0 +1,1 @@
+import{G as e,K as t,at as n,n as r}from"./chunks/framework.BGkslfz1.js";var i=JSON.parse(`{"title":"Releases","description":"","frontmatter":{},"headers":[],"relativePath":"guide/releases.md","filePath":"guide/releases.md"}`),a=r({name:`guide/releases.md`},[[`render`,function(r,i,a,o,s,c){return n(),e(`div`,null,[...i[0]||=[t("",10)]])}]]);export{i as __pageData,a as default};

@@ -1,0 +1,1 @@
+import{G as e,K as t,at as n,n as r}from"./chunks/framework.BGkslfz1.js";var i=JSON.parse(`{"title":"Logging","description":"","frontmatter":{},"headers":[],"relativePath":"config/api/log.md","filePath":"config/api/log.md"}`),a=r({name:`config/api/log.md`},[[`render`,function(r,i,a,o,s,c){return n(),e(`div`,null,[...i[0]||=[t("",8)]])}]]);export{i as __pageData,a as default};

@@ -6329,7 +6329,7 @@
                               },
                               "time": {
                                 "type": "string",
-                                "pattern": "^\\d{1,2}:\\d{2}$"
+                                "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                               },
                               "flags": {
                                 "type": "array",
@@ -15214,15 +15214,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "tzOffset",
-            "in": "query",
-            "description": "Client timezone offset in minutes",
-            "required": true,
-            "schema": {
-              "type": "number"
-            }
           }
         ],
         "responses": {
@@ -15410,6 +15401,9 @@
                       "submissionTime": {
                         "nullable": true
                       },
+                      "timeZone": {
+                        "type": "string"
+                      },
                       "uxSessionId": {
                         "type": "string",
                         "format": "uuid",
@@ -15677,10 +15671,14 @@
                     "type": "object",
                     "properties": {
                       "hours": {
-                        "type": "number"
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 23
                       },
                       "minutes": {
-                        "type": "number"
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 59
                       }
                     },
                     "required": [
@@ -15750,6 +15748,9 @@
                       "submissionTime": {
                         "nullable": true
                       },
+                      "timeZone": {
+                        "type": "string"
+                      },
                       "uxSessionId": {
                         "type": "string",
                         "format": "uuid",
@@ -16017,10 +16018,14 @@
                     "type": "object",
                     "properties": {
                       "hours": {
-                        "type": "number"
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 23
                       },
                       "minutes": {
-                        "type": "number"
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 59
                       }
                     },
                     "required": [
@@ -16190,15 +16195,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "tzOffset",
-            "in": "query",
-            "description": "Client timezone offset in minutes",
-            "required": true,
-            "schema": {
-              "type": "number"
-            }
           }
         ],
         "requestBody": {
@@ -16234,6 +16230,9 @@
                       },
                       "submissionTime": {
                         "nullable": true
+                      },
+                      "timeZone": {
+                        "type": "string"
                       },
                       "uxSessionId": {
                         "type": "string",
@@ -16502,10 +16501,14 @@
                     "type": "object",
                     "properties": {
                       "hours": {
-                        "type": "number"
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 23
                       },
                       "minutes": {
-                        "type": "number"
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 59
                       }
                     },
                     "required": [
@@ -45932,42 +45935,7 @@
                                 ],
                                 "additionalProperties": false
                               },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "array",
-                                        "items": {
-                                          "type": "string"
-                                        }
-                                      }
-                                    ]
-                                  },
-                                  "surveyId": {
-                                    "$ref": "#/definitions/__schema0"
-                                  },
-                                  "startDate": {},
-                                  "endDate": {},
-                                  "userId": {
-                                    "allOf": [
-                                      {
-                                        "$ref": "#/definitions/__schema0"
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "surveyId",
-                                  "startDate",
-                                  "endDate"
-                                ],
-                                "additionalProperties": false
-                              },
+                              {},
                               {
                                 "oneOf": [
                                   {
@@ -47021,42 +46989,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -48183,42 +48116,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -52897,42 +52795,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -57767,42 +57630,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -62146,7 +61974,10 @@
           {
             "name": "nutrientTableId",
             "in": "query",
-            "schema": {}
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         ],
         "responses": {
@@ -62852,7 +62683,7 @@
                                 },
                                 "time": {
                                   "type": "string",
-                                  "pattern": "^\\d{1,2}:\\d{2}$"
+                                  "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                                 },
                                 "flags": {
                                   "type": "array",
@@ -72026,7 +71857,7 @@
                   },
                   "authUrlTokenLength": {
                     "nullable": true,
-                    "type": "number",
+                    "type": "integer",
                     "minimum": 12,
                     "maximum": 128
                   },
@@ -72245,7 +72076,7 @@
                             },
                             "time": {
                               "type": "string",
-                              "pattern": "^\\d{1,2}:\\d{2}$"
+                              "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                             },
                             "flags": {
                               "type": "array",
@@ -80433,7 +80264,7 @@
                     },
                     "authUrlTokenLength": {
                       "nullable": true,
-                      "type": "number",
+                      "type": "integer",
                       "minimum": 12,
                       "maximum": 128
                     },
@@ -81975,7 +81806,7 @@
                         },
                         "time": {
                           "type": "string",
-                          "pattern": "^\\d{1,2}:\\d{2}$"
+                          "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                         },
                         "flags": {
                           "type": "array",
@@ -90178,7 +90009,7 @@
                     },
                     "authUrlTokenLength": {
                       "nullable": true,
-                      "type": "number",
+                      "type": "integer",
                       "minimum": 12,
                       "maximum": 128
                     },
@@ -91720,7 +91551,7 @@
                         },
                         "time": {
                           "type": "string",
-                          "pattern": "^\\d{1,2}:\\d{2}$"
+                          "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                         },
                         "flags": {
                           "type": "array",
@@ -99913,7 +99744,7 @@
                   },
                   "authUrlTokenLength": {
                     "nullable": true,
-                    "type": "number",
+                    "type": "integer",
                     "minimum": 12,
                     "maximum": 128
                   },
@@ -100132,7 +99963,7 @@
                             },
                             "time": {
                               "type": "string",
-                              "pattern": "^\\d{1,2}:\\d{2}$"
+                              "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                             },
                             "flags": {
                               "type": "array",
@@ -108309,7 +108140,7 @@
                     },
                     "authUrlTokenLength": {
                       "nullable": true,
-                      "type": "number",
+                      "type": "integer",
                       "minimum": 12,
                       "maximum": 128
                     },
@@ -109851,7 +109682,7 @@
                         },
                         "time": {
                           "type": "string",
-                          "pattern": "^\\d{1,2}:\\d{2}$"
+                          "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                         },
                         "flags": {
                           "type": "array",
@@ -118044,7 +117875,7 @@
                   },
                   "authUrlTokenLength": {
                     "nullable": true,
-                    "type": "number",
+                    "type": "integer",
                     "minimum": 12,
                     "maximum": 128
                   },
@@ -118259,7 +118090,7 @@
                             },
                             "time": {
                               "type": "string",
-                              "pattern": "^\\d{1,2}:\\d{2}$"
+                              "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                             },
                             "flags": {
                               "type": "array",
@@ -126468,7 +126299,7 @@
                     },
                     "authUrlTokenLength": {
                       "nullable": true,
-                      "type": "number",
+                      "type": "integer",
                       "minimum": 12,
                       "maximum": 128
                     },
@@ -128010,7 +127841,7 @@
                         },
                         "time": {
                           "type": "string",
-                          "pattern": "^\\d{1,2}:\\d{2}$"
+                          "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                         },
                         "flags": {
                           "type": "array",
@@ -136218,42 +136049,7 @@
                           "SurveyDataExport"
                         ]
                       },
-                      "params": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "array",
-                                "items": {
-                                  "type": "string"
-                                }
-                              }
-                            ]
-                          },
-                          "surveyId": {
-                            "$ref": "#/definitions/__schema0"
-                          },
-                          "startDate": {},
-                          "endDate": {},
-                          "userId": {
-                            "allOf": [
-                              {
-                                "$ref": "#/definitions/__schema0"
-                              }
-                            ]
-                          }
-                        },
-                        "required": [
-                          "surveyId",
-                          "startDate",
-                          "endDate"
-                        ],
-                        "additionalProperties": false
-                      }
+                      "params": {}
                     },
                     "required": [
                       "type",
@@ -136826,42 +136622,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -140255,7 +140016,7 @@
                                 },
                                 "time": {
                                   "type": "string",
-                                  "pattern": "^\\d{1,2}:\\d{2}$"
+                                  "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                                 },
                                 "flags": {
                                   "type": "array",
@@ -148591,7 +148352,7 @@
                         },
                         "time": {
                           "type": "string",
-                          "pattern": "^\\d{1,2}:\\d{2}$"
+                          "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                         },
                         "flags": {
                           "type": "array",
@@ -156801,7 +156562,7 @@
                           },
                           "time": {
                             "type": "string",
-                            "pattern": "^\\d{1,2}:\\d{2}$"
+                            "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                           },
                           "flags": {
                             "type": "array",
@@ -173037,7 +172798,7 @@
                           },
                           "time": {
                             "type": "string",
-                            "pattern": "^\\d{1,2}:\\d{2}$"
+                            "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                           },
                           "flags": {
                             "type": "array",
@@ -181338,7 +181099,7 @@
                         },
                         "time": {
                           "type": "string",
-                          "pattern": "^\\d{1,2}:\\d{2}$"
+                          "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                         },
                         "flags": {
                           "type": "array",
@@ -189545,7 +189306,7 @@
                           },
                           "time": {
                             "type": "string",
-                            "pattern": "^\\d{1,2}:\\d{2}$"
+                            "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                           },
                           "flags": {
                             "type": "array",
@@ -197846,7 +197607,7 @@
                         },
                         "time": {
                           "type": "string",
-                          "pattern": "^\\d{1,2}:\\d{2}$"
+                          "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                         },
                         "flags": {
                           "type": "array",
@@ -206061,7 +205822,7 @@
                           },
                           "time": {
                             "type": "string",
-                            "pattern": "^\\d{1,2}:\\d{2}$"
+                            "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                           },
                           "flags": {
                             "type": "array",
@@ -214412,7 +214173,7 @@
                           },
                           "time": {
                             "type": "string",
-                            "pattern": "^\\d{1,2}:\\d{2}$"
+                            "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                           },
                           "flags": {
                             "type": "array",
@@ -254671,7 +254432,7 @@
                                 },
                                 "time": {
                                   "type": "string",
-                                  "pattern": "^\\d{1,2}:\\d{2}$"
+                                  "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$"
                                 },
                                 "flags": {
                                   "type": "array",
@@ -295990,42 +295751,7 @@
                                 ],
                                 "additionalProperties": false
                               },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "array",
-                                        "items": {
-                                          "type": "string"
-                                        }
-                                      }
-                                    ]
-                                  },
-                                  "surveyId": {
-                                    "$ref": "#/definitions/__schema0"
-                                  },
-                                  "startDate": {},
-                                  "endDate": {},
-                                  "userId": {
-                                    "allOf": [
-                                      {
-                                        "$ref": "#/definitions/__schema0"
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "surveyId",
-                                  "startDate",
-                                  "endDate"
-                                ],
-                                "additionalProperties": false
-                              },
+                              {},
                               {
                                 "oneOf": [
                                   {
@@ -297073,42 +296799,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -298025,42 +297716,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -299111,42 +298767,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -300139,42 +299760,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -301339,42 +300925,7 @@
                                 ],
                                 "additionalProperties": false
                               },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "type": "array",
-                                        "items": {
-                                          "type": "string"
-                                        }
-                                      }
-                                    ]
-                                  },
-                                  "surveyId": {
-                                    "$ref": "#/definitions/__schema0"
-                                  },
-                                  "startDate": {},
-                                  "endDate": {},
-                                  "userId": {
-                                    "allOf": [
-                                      {
-                                        "$ref": "#/definitions/__schema0"
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "surveyId",
-                                  "startDate",
-                                  "endDate"
-                                ],
-                                "additionalProperties": false
-                              },
+                              {},
                               {
                                 "oneOf": [
                                   {
@@ -302689,42 +302240,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {
@@ -303735,42 +303251,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              ]
-                            },
-                            "surveyId": {
-                              "$ref": "#/definitions/__schema0"
-                            },
-                            "startDate": {},
-                            "endDate": {},
-                            "userId": {
-                              "allOf": [
-                                {
-                                  "$ref": "#/definitions/__schema0"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "surveyId",
-                            "startDate",
-                            "endDate"
-                          ],
-                          "additionalProperties": false
-                        },
+                        {},
                         {
                           "oneOf": [
                             {

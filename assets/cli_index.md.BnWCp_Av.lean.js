@@ -1,0 +1,1 @@
+import{G as e,K as t,at as n,n as r}from"./chunks/framework.BGkslfz1.js";var i=JSON.parse(`{"title":"Introduction","description":"","frontmatter":{},"headers":[],"relativePath":"cli/index.md","filePath":"cli/index.md"}`),a=r({name:`cli/index.md`},[[`render`,function(r,i,a,o,s,c){return n(),e(`div`,null,[...i[0]||=[t("",18)]])}]]);export{i as __pageData,a as default};
