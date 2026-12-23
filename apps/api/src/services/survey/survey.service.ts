@@ -10,17 +10,16 @@ import type {
 
 import { URL } from 'node:url';
 
-import { addDays } from 'date-fns';
 import { sql } from 'kysely';
 import { Op } from 'sequelize';
 import { z, ZodError } from 'zod';
 
 import { ForbiddenError, NotFoundError } from '@intake24/api/http/errors';
-import { clientStartOfDay, jwt } from '@intake24/api/util';
+import { jwt } from '@intake24/api/util';
 import { redirectIdentifierPlaceholder } from '@intake24/common/prompts';
 import { strongPassword, usernameSchema } from '@intake24/common/security';
 import { userCustomField } from '@intake24/common/types';
-import { isSessionAgeValid, isSessionFixedPeriodValid, randomString } from '@intake24/common/util';
+import { isSessionAgeValid, isSessionFixedPeriodValid, randomString, startOfDayInTimeZone } from '@intake24/common/util';
 import {
   Survey,
   SurveySubmission,
@@ -231,14 +230,14 @@ function surveyService({
    *
    * @param {(string | Survey)} slug
    * @param {string} userId
-   * @param {number} tzOffset
+   * @param {string} timeZone client IANA time zone
    * @param {number} [increment] (increment submission count, e.g. during queued submission, thus not included in stats)
    * @returns {Promise<SurveyUserInfoResponse>}
    */
   const userInfo = async (
     slug: string | Survey,
     userId: string,
-    tzOffset: number,
+    timeZone: string,
     increment = 0,
   ): Promise<SurveyUserInfoResponse> => {
     const survey
@@ -284,8 +283,7 @@ function surveyService({
       return acc;
     }, {} as Record<string, string>);
 
-    const startOfDay = clientStartOfDay(tzOffset);
-    const endOfDay = addDays(startOfDay, 1);
+    const startOfDay = startOfDayInTimeZone(new Date(), timeZone);
 
     let [totalSubmissions, daySubmissions] = await Promise.all([
       SurveySubmission.count({
@@ -295,7 +293,7 @@ function surveyService({
         where: {
           surveyId,
           userId,
-          submissionTime: { [Op.gte]: startOfDay, [Op.lt]: endOfDay },
+          submissionTime: { [Op.gte]: startOfDay },
         },
       }),
     ]);
@@ -345,9 +343,10 @@ function surveyService({
       throw new NotFoundError();
     }
 
-    const startTime = new Date(userSession.sessionData.startTime);
+    const { startTime, timeZone = 'UTC' } = userSession.sessionData;
+    const startDt = new Date(startTime);
 
-    if (!isSessionAgeValid(session.age, startTime) || !isSessionFixedPeriodValid(session.fixed, startTime)) {
+    if (!isSessionAgeValid(session.age, startDt) || !isSessionFixedPeriodValid(session.fixed, startDt, timeZone)) {
       await userSession.destroy();
       throw new NotFoundError();
     }

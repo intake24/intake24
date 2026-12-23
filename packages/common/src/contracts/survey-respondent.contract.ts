@@ -13,9 +13,17 @@ import {
   surveyUserInfoResponse,
   surveyUserSessionResponse,
 } from '../types/http';
+import { offsetTimeZone, timeZone } from '../util';
 
 const contract = initContract();
-const tzOffset = z.coerce.number().meta({ description: 'Client timezone offset in minutes' });
+// shortcut: tzOffset accepted for survey clients built before tz, remove after the next release
+const clientTimeZone = z.object({
+  tz: timeZone.optional().meta({ description: 'Client IANA time zone, e.g. Europe/London' }),
+  tzOffset: z.coerce.number().int().min(-840).max(720).optional().meta({ description: 'Deprecated, use tz. Client time zone offset in minutes (Date.getTimezoneOffset())', deprecated: true }),
+}).refine(({ tz, tzOffset }) => tz !== undefined || tzOffset !== undefined, {
+  message: 'Time zone is required',
+  path: ['tz'],
+}).transform(({ tz, tzOffset }) => ({ tz: tz ?? offsetTimeZone(tzOffset as number) }));
 
 export const surveyRespondent = contract.router({
   faqs: {
@@ -41,7 +49,7 @@ export const surveyRespondent = contract.router({
   userInfo: {
     method: 'GET',
     path: '/surveys/:slug/user-info',
-    query: z.object({ tzOffset }),
+    query: clientTimeZone,
     responses: {
       200: surveyUserInfoResponse,
     },
@@ -119,7 +127,7 @@ export const surveyRespondent = contract.router({
     headers: {
       'user-agent': z.string().optional(),
     },
-    query: z.object({ tzOffset }),
+    query: clientTimeZone,
     body: z.object({ submission: surveyState }),
     responses: {
       200: surveySubmissionResponse,

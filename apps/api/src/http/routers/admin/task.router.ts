@@ -7,6 +7,7 @@ import { NotFoundError, ValidationError } from '@intake24/api/http/errors';
 import { permission } from '@intake24/api/http/middleware';
 import { unique } from '@intake24/api/http/rules';
 import { contract } from '@intake24/common/contracts';
+import { jobParams } from '@intake24/common/types';
 import { Task } from '@intake24/db';
 
 async function uniqueMiddleware(value: any, { taskId }: { taskId?: string } = {}) {
@@ -139,7 +140,11 @@ export function task() {
         const { job, params } = task;
 
         const jobEntry = await req.scope.cradle.scheduler.jobs.addJob(
-          { userId, type: job, params },
+          {
+            userId,
+            type: job,
+            params: jobParams.shape[job].parse(params),
+          },
           { delay: 500 },
         );
 

@@ -62,6 +62,7 @@ export default () => {
       id: submissionIds,
       startDate: undefined,
       endDate: undefined,
+      timeZone: 'UTC',
     });
     options.meals = {
       ...options.meals,

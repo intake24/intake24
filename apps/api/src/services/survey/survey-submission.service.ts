@@ -370,14 +370,14 @@ function surveySubmissionService({
    * @param {string} slug
    * @param {string} userId
    * @param {SurveyState} surveyState
-   * @param {number} tzOffset
+   * @param {string} timeZone client IANA time zone
    * @returns {Promise<SurveySubmissionResponse>}
    */
   const submit = async (
     slug: string,
     userId: string,
     surveyState: SurveyState,
-    tzOffset: number,
+    timeZone: string,
   ): Promise<SurveySubmissionResponse> => {
     const survey = await Survey.findBySlug(slug, {
       attributes: [
@@ -411,7 +411,7 @@ function surveySubmissionService({
     };
 
     const [userInfo, followUpUrl] = await Promise.all([
-      surveyService.userInfo(survey, userId, tzOffset, 1),
+      surveyService.userInfo(survey, userId, timeZone, 1),
       surveyService.getFollowUpUrl(survey, userId),
       scheduler.jobs.addJob({
         type: 'SurveySubmission',

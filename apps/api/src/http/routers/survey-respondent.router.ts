@@ -194,10 +194,10 @@ export function surveyRespondent() {
         },
       };
     },
-    userInfo: async ({ params: { slug }, query: { tzOffset }, req }) => {
+    userInfo: async ({ params: { slug }, query: { tz }, req }) => {
       const { userId } = req.scope.cradle.user;
 
-      const userResponse = await req.scope.cradle.surveyService.userInfo(slug, userId, tzOffset);
+      const userResponse = await req.scope.cradle.surveyService.userInfo(slug, userId, tz);
 
       return { status: 200, body: userResponse };
     },
@@ -297,12 +297,12 @@ export function surveyRespondent() {
       headers: { 'user-agent': userAgent },
       body: { submission },
       params: { slug },
-      query: { tzOffset },
+      query: { tz },
       req,
     }) => {
       const { userId } = req.scope.cradle.user;
 
-      const followUpInfo = await req.scope.cradle.surveySubmissionService.submit(slug, userId, { ...submission, userAgent }, tzOffset);
+      const followUpInfo = await req.scope.cradle.surveySubmissionService.submit(slug, userId, { ...submission, userAgent }, tz);
 
       return { status: 200, body: followUpInfo };
     },
