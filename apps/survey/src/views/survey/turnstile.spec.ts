@@ -1,11 +1,7 @@
 import type { TurnstileOptions } from '@intake24/ui/captcha/turnstile-api';
 
-import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
-
-import Captcha from '@intake24/ui/captcha/captcha.vue';
-import Turnstile from '@intake24/ui/captcha/turnstile.vue';
 
 enableAutoUnmount(afterEach);
 
@@ -18,51 +14,23 @@ describe('turnstile widget', () => {
   };
   const props = { action: 'login', sitekey: 'key' } as const;
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    window.turnstile = api;
-  });
+  // Appended scripts are held back, so that tests decide when and how they load
+  let scripts: HTMLScriptElement[];
 
-  it('should run the challenge only on execute and emit the token', () => {
-    const wrapper = mount(Turnstile, { props });
-    const [, options] = api.render.mock.calls[0];
-    expect(options).toMatchObject({ action: 'login', execution: 'execute', sitekey: 'key' });
-    expect(api.execute).not.toHaveBeenCalled();
+  async function finishScript(event: 'error' | 'load') {
+    scripts.at(-1)!.dispatchEvent(new Event(event));
+    await flushPromises();
+  }
 
-    wrapper.vm.execute();
-    expect(api.execute).toHaveBeenCalledWith('widget-1');
+  async function mountTurnstile() {
+    const { default: Turnstile } = await import('@intake24/ui/captcha/turnstile.vue');
+    return mount(Turnstile, { props });
+  }
 
-    options.callback('token');
-    expect(wrapper.emitted('verify')).toEqual([
-      ['token'],
-    ]);
-
-    wrapper.unmount();
-    expect(api.remove).toHaveBeenCalledWith('widget-1');
-  });
-
-  it('should wait for the script when it has not loaded yet', () => {
-    delete window.turnstile;
-    const script = document.createElement('script');
-    script.type = 'text/plain';
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    document.head.append(script);
-
-    const wrapper = mount(Turnstile, { props });
-    expect(api.render).not.toHaveBeenCalled();
-
-    wrapper.vm.execute();
-    expect(wrapper.emitted('error')).toHaveLength(1);
-
-    window.turnstile = api;
-    script.dispatchEvent(new Event('load'));
-    expect(api.render).toHaveBeenCalledOnce();
-  });
-
-  it('should stop loading and show a message on failure', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+  async function mountCaptcha() {
     vi.stubEnv('VITE_CAPTCHA_PROVIDER', 'turnstile');
-    const wrapper = mount(Captcha, {
+    const { default: Captcha } = await import('@intake24/ui/captcha/captcha.vue');
+    return mount(Captcha, {
       props: { action: 'login' },
       global: {
         mocks: {
@@ -70,20 +38,124 @@ describe('turnstile widget', () => {
         },
       },
     });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Script promise is shared at module level
+    vi.resetModules();
+    window.turnstile = api;
+    scripts = [];
+    vi.spyOn(document.head, 'append').mockImplementation((...nodes) => {
+      scripts.push(...nodes as HTMLScriptElement[]);
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('should run the challenge only on execute and emit the token', async () => {
+    const wrapper = await mountTurnstile();
+    expect(scripts).toHaveLength(0);
+
+    wrapper.vm.execute();
+    await finishScript('load');
+    const [, options] = api.render.mock.calls[0];
+    expect(options).toMatchObject({ action: 'login', execution: 'execute', sitekey: 'key' });
+    expect(api.execute).toHaveBeenCalledWith('widget-1');
+
+    options.callback('token');
+    expect(wrapper.emitted('verify')).toEqual([
+      ['token'],
+    ]);
+
+    await wrapper.vm.execute();
+    expect(scripts).toHaveLength(1);
+    expect(api.render).toHaveBeenCalledOnce();
+    expect(api.execute).toHaveBeenCalledTimes(2);
+
+    wrapper.unmount();
+    expect(api.remove).toHaveBeenCalledWith('widget-1');
+  });
+
+  it('should wait for the script when it has not loaded yet', async () => {
+    delete window.turnstile;
+    const wrapper = await mountCaptcha();
 
     wrapper.vm.executeIfCan();
     wrapper.vm.executeIfCan();
-    expect(api.execute).toHaveBeenCalledOnce();
+    await flushPromises();
     expect(wrapper.vm.pending).toBe(true);
+    expect(wrapper.text()).not.toContain('common.captcha.failed');
 
-    api.render.mock.calls[0][1]['error-callback']('600010');
-    await nextTick();
+    window.turnstile = api;
+    await finishScript('load');
+    expect(scripts).toHaveLength(1);
+    expect(api.render).toHaveBeenCalledOnce();
+    expect(api.execute).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['fails to load', 'error'],
+    ['loads without the api', 'load'],
+  ] as const)('should show a message when the script %s and retry on next click', async (_, event) => {
+    delete window.turnstile;
+    const wrapper = await mountCaptcha();
+
+    wrapper.vm.executeIfCan();
+    await finishScript(event);
     expect(wrapper.vm.pending).toBe(false);
     expect(wrapper.text()).toContain('common.captcha.failed');
 
     wrapper.vm.executeIfCan();
-    await nextTick();
+    window.turnstile = api;
+    await finishScript('load');
+    expect(scripts).toHaveLength(2);
+    expect(api.execute).toHaveBeenCalledOnce();
     expect(wrapper.text()).not.toContain('common.captcha.failed');
-    vi.unstubAllEnvs();
+  });
+
+  it('should show a message when render throws', async () => {
+    api.render.mockImplementationOnce(() => {
+      throw new Error('Invalid sitekey');
+    });
+    const wrapper = await mountCaptcha();
+
+    wrapper.vm.executeIfCan();
+    await finishScript('load');
+    expect(wrapper.vm.pending).toBe(false);
+    expect(wrapper.text()).toContain('common.captcha.failed');
+    expect(api.execute).not.toHaveBeenCalled();
+  });
+
+  it('should do nothing when unmounted while waiting for the script', async () => {
+    const wrapper = await mountTurnstile();
+
+    wrapper.vm.execute();
+    wrapper.unmount();
+    await finishScript('load');
+    expect(api.render).not.toHaveBeenCalled();
+    expect(wrapper.emitted('error')).toBeUndefined();
+  });
+
+  it('should stop loading and show a message on failure', async () => {
+    const wrapper = await mountCaptcha();
+
+    wrapper.vm.executeIfCan();
+    await finishScript('load');
+    expect(api.execute).toHaveBeenCalledOnce();
+    expect(wrapper.vm.pending).toBe(true);
+
+    api.render.mock.calls[0][1]['error-callback']('600010');
+    await flushPromises();
+    expect(wrapper.vm.pending).toBe(false);
+    expect(wrapper.text()).toContain('common.captcha.failed');
+
+    wrapper.vm.executeIfCan();
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('common.captcha.failed');
   });
 });

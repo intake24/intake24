@@ -21,6 +21,6 @@ export function resolveCaptchaScript(provider?: string) {
     case 're-captcha':
       return `<script type="text/javascript" src="https://www.google.com/recaptcha/api.js?onload=vueRecaptchaApiLoaded&render=explicit" async defer></script>`;
     case 'turnstile':
-      return `<script type="text/javascript" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>`;
+      return '';
   }
 }

@@ -27,3 +27,31 @@ declare global {
     turnstile?: TurnstileApi;
   }
 }
+
+let api: Promise<TurnstileApi> | undefined;
+
+export function loadTurnstile() {
+  api ??= new Promise<TurnstileApi>((resolve, reject) => {
+    const script = document.createElement('script');
+
+    const fail = () => {
+      script.remove();
+      api = undefined;
+      reject(new Error('Failed to load Turnstile script'));
+    };
+
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    // Ad blockers can replace the script with an empty file, which still fires 'load'
+    script.onload = () => {
+      if (window.turnstile)
+        resolve(window.turnstile);
+      else
+        fail();
+    };
+    script.onerror = fail;
+    document.head.append(script);
+  });
+
+  return api;
+}

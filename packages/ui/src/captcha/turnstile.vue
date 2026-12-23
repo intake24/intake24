@@ -3,10 +3,12 @@
 </template>
 
 <script lang="ts" setup>
-import type { TurnstileOptions } from './turnstile-api';
+import type { TurnstileApi, TurnstileOptions } from './turnstile-api';
 import type { CaptchaAction } from '@intake24/common/security';
 
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
+import { onBeforeUnmount, useTemplateRef } from 'vue';
+
+import { loadTurnstile } from './turnstile-api';
 
 defineOptions({ name: 'Turnstile' });
 
@@ -23,7 +25,6 @@ const emit = defineEmits<{
 
 const container = useTemplateRef<HTMLDivElement>('container');
 
-let script: HTMLScriptElement | undefined;
 let widgetId: string | undefined;
 
 function fail() {
@@ -31,7 +32,7 @@ function fail() {
   emit('error');
 }
 
-function render() {
+function render(turnstile: TurnstileApi) {
   const options: TurnstileOptions = {
     action: props.action,
     appearance: 'interaction-only',
@@ -53,35 +54,31 @@ function render() {
     'unsupported-callback': fail,
   };
 
-  widgetId = window.turnstile!.render(container.value!, options);
+  return turnstile.render(container.value!, options);
 }
 
-function execute() {
-  if (!widgetId) {
-    emit('error');
-    return;
-  }
+async function execute() {
+  try {
+    const turnstile = await loadTurnstile();
 
-  window.turnstile!.execute(widgetId);
+    // Component can unmount while the script is loading
+    if (!container.value)
+      return;
+
+    widgetId ??= render(turnstile);
+    turnstile.execute(widgetId);
+  }
+  catch (err) {
+    console.error(err);
+    emit('error');
+  }
 }
 
 function reset() {
   window.turnstile!.reset(widgetId!);
 }
 
-onMounted(() => {
-  if (window.turnstile) {
-    render();
-    return;
-  }
-
-  script = document.querySelector<HTMLScriptElement>('script[src^="https://challenges.cloudflare.com/turnstile/"]')!;
-  script.addEventListener('load', render, { once: true });
-});
-
 onBeforeUnmount(() => {
-  script?.removeEventListener('load', render);
-
   if (widgetId)
     window.turnstile!.remove(widgetId);
 });
