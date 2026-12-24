@@ -72,11 +72,13 @@
         </v-col>
         <v-col cols="12" md="6">
           <food-browser-settings
-            v-bind="{ categoriesFirst, allowThumbnails, enableGrid, gridThreshold }"
+            v-bind="{ categoriesFirst, allowThumbnails, enableGrid, gridThreshold, hideRootAlert, hideRefineAlert }"
             @update:allow-thumbnails="update('allowThumbnails', $event)"
             @update:categories-first="update('categoriesFirst', $event)"
             @update:enable-grid="update('enableGrid', $event)"
             @update:grid-threshold="update('gridThreshold', $event)"
+            @update:hide-refine-alert="update('hideRefineAlert', $event)"
+            @update:hide-root-alert="update('hideRootAlert', $event)"
           />
         </v-col>
         <v-col cols="12">

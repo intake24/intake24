@@ -245,6 +245,10 @@ export const promptSettings: PromptSettings = {
     tabs: [...tabs],
     sections: ['foods'],
   },
+  'recipe-scaling-prompt': {
+    tabs: [...tabs],
+    sections: ['foods'],
+  },
   'standard-portion-prompt': {
     tabs: [...tabs],
     sections: ['foods'],

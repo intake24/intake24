@@ -39,6 +39,7 @@
           </v-col>
           <v-col cols="12" md="6">
             <v-select
+              v-if="!hide.includes('strategy')"
               v-model="modelValue.strategy"
               hide-details="auto"
               :items="strategies"
@@ -46,6 +47,7 @@
               prepend-inner-icon="fas fa-chess-pawn"
             />
             <v-switch
+              v-if="!hide.includes('confirm')"
               v-model="modelValue.confirm"
               hide-details="auto"
               :label="$t('survey-schemes.prompts.counter.confirm')"
@@ -78,6 +80,10 @@ import { computed } from 'vue';
 import { useI18n } from '@intake24/ui';
 
 const props = defineProps({
+  hide: {
+    type: Array as PropType<(keyof Counter)[]>,
+    default: () => [],
+  },
   modelValue: {
     type: Object as PropType<Counter>,
     required: true,

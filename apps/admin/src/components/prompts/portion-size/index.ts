@@ -12,6 +12,7 @@ import PizzaPrompt from './pizza-prompt.vue';
 import PizzaV2Prompt from './pizza-v2-prompt.vue';
 import PortionSizeOptionPrompt from './portion-size-option-prompt.vue';
 import RecipeBuilderPrompt from './recipe-builder-prompt.vue';
+import RecipeScalingPrompt from './recipe-scaling-prompt.vue';
 import StandardPortionPrompt from './standard-portion-prompt.vue';
 import UnknownPrompt from './unknown-prompt.vue';
 
@@ -30,6 +31,7 @@ export default {
   PizzaV2Prompt,
   PortionSizeOptionPrompt,
   RecipeBuilderPrompt,
+  RecipeScalingPrompt,
   StandardPortionPrompt,
   UnknownPrompt,
 };

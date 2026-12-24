@@ -396,7 +396,9 @@
         "_": "Show categories first in the list",
         "browse": "Food browse list",
         "search": "Food search list"
-      }
+      },
+      "hideRootAlert": "Hide root category restriction alerts",
+      "hideRefineAlert": "Hide refine alerts"
     },
     "imageMap": {
       "_": "Image map settings",
@@ -414,6 +416,9 @@
       "true": "Always ON",
       "false": "Always OFF",
       "null": "Portion size method"
+    },
+    "recipeScaling": {
+      "input": "Scaling input"
     },
     "label": "Options list label",
     "leftovers": "Allow leftovers",
@@ -500,6 +505,16 @@
         "digital": "Digital Picker",
         "md-clock": "Material Design Clock"
       }
+    },
+    "quantityCard": {
+      "_": "Quantity card UI",
+      "classic": "Classic",
+      "accessible": "Accessible"
+    },
+    "asServed": {
+      "_": "As served UI",
+      "classic": "Classic",
+      "accessible": "Accessible"
     },
     "validation": {
       "required": "Prompt is required to be filled in",
@@ -730,6 +745,10 @@
     "slider-prompt": {
       "title": "Slider",
       "subtitle": "Ask to choose value on slider"
+    },
+    "recipe-scaling-prompt": {
+      "title": "Recipe scaling",
+      "subtitle": "Scale the ingredient portions for a recipe"
     },
     "textarea-prompt": {
       "title": "Free text",

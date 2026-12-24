@@ -4,6 +4,7 @@ import FoodSelectionPrompt from './food-selection/food-selection-prompt.vue';
 import InfoPrompt from './info-prompt.vue';
 import NoMoreInformationPrompt from './no-more-information-prompt.vue';
 import RadioListPrompt from './radio-list-prompt.vue';
+import RecipeScalingPrompt from './recipe-scaling-prompt.vue';
 import SelectPrompt from './select-prompt.vue';
 import SliderPrompt from './slider-prompt.vue';
 import TextareaPrompt from './textarea-prompt.vue';
@@ -22,6 +23,7 @@ export const customPrompts = {
   SelectPrompt,
   SliderPrompt,
   RadioListPrompt,
+  RecipeScalingPrompt,
   TextareaPrompt,
   TimePickerPrompt,
   YesNoPrompt,

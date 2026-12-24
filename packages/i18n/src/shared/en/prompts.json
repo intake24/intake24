@@ -235,6 +235,7 @@
     "pizza": "If your pizza was from a takeaway or restaurant, select that option in the list.",
     "rootCategory": "Food search restricted to '{category}', displayed in alphabetical order.",
     "rootCategoryToggle": "Restrict food search to '{category}'",
+    "builderHint": "If you made your {foodName}, please click on the button below. Otherwise, select a food from the list.",
     "hints": {
       "label": "You have entered",
       "confirm": "Keep",
@@ -388,7 +389,11 @@
     "and": "and",
     "confirm": "I had that many",
     "more": "More",
-    "less": "Less"
+    "less": "Less",
+    "accessible": {
+      "enterWholeNumber": "Enter a whole number",
+      "invalidNumber": "Value must be from {min} to {max}"
+    }
   },
   "portionSizeOption": {
     "name": "Portion method",
@@ -445,6 +450,9 @@
     },
     "unknown": "There is currently no portion size estimation method for {food}."
   },
+  "recipeScaling": {
+    "description": "How many <strong>{food}</strong> did you have?"
+  },
   "linkedAmount": {
     "label": "{unit} (out of {quantity}) did you have {food} on?",
     "unit": "How many slices",
@@ -480,6 +488,14 @@
       },
       "less": "of the smallest portion",
       "more": "of the largest portion"
+    },
+    "accessible": {
+      "description": {
+        "min": "If you had less than the portion, please select the amount below",
+        "max": "If you had more than the portion, please select the amount below"
+      },
+      "selectedPortion": "Selected portion {portion}",
+      "total": "I had {quantity} of the selected portion"
     }
   },
   "cereal": {

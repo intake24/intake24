@@ -44,6 +44,17 @@
           />
         </div>
       </v-slide-x-transition>
+      <v-switch
+        v-model="hideRootAlert"
+        hide-details="auto"
+        :label="$t('survey-schemes.prompts.foodBrowser.hideRootAlert')"
+      />
+      <v-switch
+        v-if="showHideRefineAlert"
+        v-model="hideRefineAlert"
+        hide-details="auto"
+        :label="$t('survey-schemes.prompts.foodBrowser.hideRefineAlert')"
+      />
     </v-card-text>
   </v-card>
 </template>
@@ -55,11 +66,18 @@ import type { FoodBrowser } from '@intake24/common/prompts';
 
 defineOptions({ name: 'FoodBrowserSettings' });
 
+defineProps({
+  showHideRefineAlert: {
+    type: Boolean,
+    default: false,
+  },
+});
 const categoriesFirst = defineModel('categoriesFirst', { type: Object as PropType<FoodBrowser['categoriesFirst']>, required: true });
 const allowThumbnails = defineModel('allowThumbnails', { type: Boolean as PropType<FoodBrowser['allowThumbnails']>, required: true });
 const enableGrid = defineModel('enableGrid', { type: Boolean as PropType<FoodBrowser['enableGrid']>, required: true });
 const gridThreshold = defineModel('gridThreshold', { type: Number as PropType<FoodBrowser['gridThreshold']>, required: true });
-
+const hideRootAlert = defineModel('hideRootAlert', { type: Boolean as PropType<FoodBrowser['hideRootAlert']>, required: true });
+const hideRefineAlert = defineModel('hideRefineAlert', { type: Boolean as PropType<FoodBrowser['hideRefineAlert']>, required: true });
 function updateCategoriesFirst(field: keyof FoodBrowser['categoriesFirst'], value: boolean | null) {
   categoriesFirst.value = {
     ...categoriesFirst.value,

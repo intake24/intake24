@@ -20,7 +20,7 @@
       {{ i18n.pizza }}
     </v-alert>
     <v-alert
-      v-if="contents.foods.length >= 50 && type === 'foodSearch'"
+      v-if="contents.foods.length >= 50 && type === 'foodSearch' && !hideRefineAlert"
       border="start"
       density="compact"
       icon="fas fa-wrench"
@@ -179,6 +179,10 @@ const props = defineProps({
   gridThreshold: {
     type: Number,
     required: true,
+  },
+  hideRefineAlert: {
+    type: Boolean,
+    default: false,
   },
   searchCount: {
     type: Number as PropType<number>,
