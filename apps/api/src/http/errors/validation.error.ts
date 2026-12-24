@@ -1,13 +1,11 @@
 import type { ExtendedFieldValidationError } from './validation-errors';
 import type { I18nService } from '@intake24/api/services';
 
-import { HttpStatusCode } from 'axios';
-
 import { getLocalisedTypeErrorMessage } from './validation-errors';
 
 export default class ValidationError extends Error {
   public errors: { [name: string]: ExtendedFieldValidationError } = {};
-  public code: HttpStatusCode = 400;
+  public code: 400 | 409 = 400;
 
   static from(error?: Partial<ExtendedFieldValidationError> | Partial<ExtendedFieldValidationError>[]) {
     return new ValidationError('ValidationError', error);

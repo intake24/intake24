@@ -140,6 +140,21 @@
               </template>
             </v-select>
           </v-list-item>
+          <v-list-item>
+            <template #prepend>
+              <v-avatar color="primary-darken-2" icon="fas fa-envelope" />
+            </template>
+            <v-sheet border class="px-4 py-2" rounded>
+              <v-switch
+                hide-details="auto"
+                :label="$t('user.emailNotifications')"
+                :model-value="profile.emailNotifications"
+                name="emailNotifications"
+                @update:model-value="updateEmailNotifications"
+              />
+            </v-sheet>
+          </v-list-item>
+          <web-push />
         </v-list>
       </v-col>
     </v-row>
@@ -157,6 +172,7 @@ import { ref } from 'vue';
 
 import { SimpleLayout } from '@intake24/admin/components/layouts';
 import { UserMfa, UserPassword } from '@intake24/admin/components/user';
+import { WebPush } from '@intake24/admin/components/web-push';
 import { useDateTime } from '@intake24/admin/composables';
 import { useApp, useMessages, useUser } from '@intake24/admin/stores';
 import { Errors } from '@intake24/common/util';
@@ -177,6 +193,13 @@ const errors = ref(new Errors());
 
 async function updateLanguage(languageId: string) {
   app.setLanguage(languageId);
+}
+
+async function updateEmailNotifications(value: boolean | null) {
+  await user.update({ emailNotifications: !!value });
+  useMessages().success(t('common.msg.updated', {
+    name: t('user.emailNotifications'),
+  }));
 }
 
 async function updateProfile() {

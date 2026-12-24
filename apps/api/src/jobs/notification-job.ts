@@ -1,5 +1,3 @@
-import type { RawAxiosRequestHeaders } from 'axios';
-
 import type { IoC } from '@intake24/api/ioc';
 import type { JobType } from '@intake24/common/types';
 
@@ -21,7 +19,7 @@ export default abstract class Notification<T extends JobType> extends BaseJob<T>
     url: string,
     signOptions?: { payload: object; secret: string },
   ) {
-    const headers: RawAxiosRequestHeaders = {
+    const headers: Record<string, string> = {
       'content-type': 'application/json',
       'user-agent': `${this.appConfig.name}/${this.appConfig.fullVersion}`,
     };

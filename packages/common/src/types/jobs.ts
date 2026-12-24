@@ -45,6 +45,19 @@ export const CleanRedisStore = z.object({
 });
 export const CleanStorageFiles = z.record(z.string(), z.never());
 export const FeedbackSchemesSync = z.record(z.string(), z.never());
+export const JobStatusNotification = z.union([
+  z.object({ jobId: bigIntString }),
+  z.object({
+    task: z.object({
+      id: z.string(),
+      name: z.string(),
+      type: z.string(),
+      error: z.string(),
+      startedAt: z.iso.datetime().nullable(),
+      completedAt: z.iso.datetime(),
+    }),
+  }),
+]);
 export const LanguageTranslationsSync = z.record(z.string(), z.never());
 export const LocaleIndexBuild = z.object({
   force: z.boolean().optional(),
@@ -177,6 +190,7 @@ const baseSurveyEventNotification = z.object({
   surveyId: bigIntString,
   userId: bigIntString, // TODO - Fix certain Task UIs to provide userId as string
   sessionId: z.uuid(),
+  webhookHash: z.string().optional(),
 });
 
 export const SurveyEventNotification = z.discriminatedUnion('type', [
@@ -267,6 +281,7 @@ export const jobParams = z.object({
   CleanRedisStore,
   CleanStorageFiles,
   FeedbackSchemesSync,
+  JobStatusNotification,
   LanguageTranslationsSync,
   LocaleIndexBuild,
   LocaleCopy,
@@ -308,6 +323,7 @@ export const jobTypeParams = z.union([
   CleanRedisStore,
   CleanStorageFiles,
   FeedbackSchemesSync,
+  JobStatusNotification,
   LanguageTranslationsSync,
   LocaleIndexBuild,
   LocaleCopy,
@@ -486,6 +502,7 @@ export const jobTypes = [
   'CleanRedisStore',
   'CleanStorageFiles',
   'FeedbackSchemesSync',
+  'JobStatusNotification',
   'LanguageTranslationsSync',
   'LocaleIndexBuild',
   'LocalesSync',
@@ -523,6 +540,9 @@ export const defaultJobsParams: JobParams = {
   },
   CleanStorageFiles: {},
   FeedbackSchemesSync: {},
+  JobStatusNotification: {
+    jobId: '',
+  },
   LanguageTranslationsSync: {},
   LocaleIndexBuild: {
     force: false,

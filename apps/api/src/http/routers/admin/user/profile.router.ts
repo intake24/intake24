@@ -28,6 +28,7 @@ export function profile() {
           'email',
           'phone',
           'multiFactorAuthentication',
+          'emailNotifications',
         ],
         include: [
           {
@@ -39,7 +40,7 @@ export function profile() {
       if (!user)
         throw new NotFoundError();
 
-      const { id, name, email, phone, multiFactorAuthentication: mfa, identities = [] } = user;
+      const { id, name, email, phone, multiFactorAuthentication: mfa, emailNotifications, identities = [] } = user;
       const [permissions, roles] = await Promise.all([
         aclService.getPermissions(),
         aclService.getRoles(),
@@ -54,6 +55,7 @@ export function profile() {
             email: email as string,
             phone,
             mfa,
+            emailNotifications,
             identities,
           },
           aal: !!req.aal,
@@ -62,19 +64,27 @@ export function profile() {
         },
       };
     },
-    update: async ({ body: { name, phone }, req }) => {
+    update: async ({ body: { name, phone, emailNotifications }, req }) => {
       const { user: { userId } } = req.scope.cradle;
 
       const user = await User.findByPk(userId, {
-        attributes: ['id', 'name', 'phone'],
+        attributes: [
+          'id',
+          'name',
+          'phone',
+          'emailNotifications',
+        ],
       });
       if (!user)
         throw new NotFoundError();
 
       await user.update({
         name,
-        simpleName: toSimpleName(name),
+        simpleName: name === undefined
+          ? undefined
+          : toSimpleName(name),
         phone,
+        emailNotifications,
       });
 
       return { status: 200, body: undefined };

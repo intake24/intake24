@@ -196,8 +196,7 @@ onMounted(async () => {
 
   // Send subscription to server to keep it up-to-date
   setTimeout(async () => {
-    if (webPush.isPermissionGranted.value)
-      await webPush.subscribe();
+    await webPush.sync();
   }, 5 * 1000);
 });
 </script>

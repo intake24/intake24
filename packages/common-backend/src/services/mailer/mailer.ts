@@ -68,7 +68,9 @@ export class Mailer {
       text = convert(html, {
         selectors: [
           { selector: '.header', format: 'skip' },
+          { selector: '.preview', format: 'skip' },
           { selector: 'img', format: 'skip' },
+          { selector: 'table.details', format: 'dataTable' },
         ],
       });
     }

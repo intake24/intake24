@@ -2,6 +2,7 @@ export const permissions = [
   { name: 'acl', displayName: 'Access Control List' },
   { name: 'audit', displayName: 'Audit' },
   { name: 'globalsupport', displayName: 'Global Support' },
+  { name: 'system-support', displayName: 'System Support' },
   { name: 'upload-large-files', displayName: 'Upload large files' },
   { name: 'as-served-sets:browse', displayName: 'Browse as served sets' },
   { name: 'as-served-sets:read', displayName: 'Read as served sets' },

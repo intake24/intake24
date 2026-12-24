@@ -31,6 +31,7 @@ export function job() {
             'userId',
             'startedAt',
             'completedAt',
+            'progress',
             'successful',
             'message',
             'errorDetails',
@@ -129,12 +130,13 @@ export function job() {
       ],
       handler: async ({ params: { jobId }, body, req }) => {
         const job = await Job.findByPk(jobId, {
-          attributes: ['id', 'type', 'userId', 'params'],
+          attributes: ['id', 'type', 'params'],
         });
         if (!job || (body?.type && body.type !== job.type))
           throw new NotFoundError();
 
-        const { type, userId, params } = job;
+        const { type, params } = job;
+        const { userId } = req.scope.cradle.user;
 
         const jobEntry = await req.scope.cradle.scheduler.jobs.addJob({ type, userId, params: body?.params ?? params });
 

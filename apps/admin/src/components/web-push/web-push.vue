@@ -1,48 +1,75 @@
 <template>
-  <v-alert
-    v-if="isWebPushSupported"
-    border="start"
-    closable
-    prominent
-    type="info"
-  >
-    <p class="text-body-large">
-      Application can send you push notifications.
-    </p>
-    <p class="text-body-small">
-      Push notifications can let you know when result is ready so you don't have to manually check
-      for it. E.g. if you submit a job, which runs in background and is finished later. You don't
-      have to re-check the status as you will get notified with push notification.
-    </p>
-    <v-divider class="my-4 bg-primary" style="opacity: 0.5" />
-    <div v-if="isPermissionGranted" class="d-flex flex-column ga-2 flex-md-row justify-md-space-between align-md-center">
-      <div class="text-title-small">
-        Push notifications are allowed. You can give it a test to see how it will look like.
-      </div>
-      <v-btn color="info" @click="testWebPush">
-        Test PUSH
+  <v-list-item>
+    <template #prepend>
+      <v-avatar color="primary-darken-2" icon="fas fa-bell" />
+    </template>
+    <v-sheet border class="d-flex flex-wrap align-center ga-4 px-4 py-2" rounded>
+      <v-switch
+        :disabled="['blocked', 'unavailable'].includes(state)"
+        hide-details="auto"
+        :hint="hint"
+        :label="$t('user.pushNotifications._')"
+        :model-value="state === 'on'"
+        name="pushNotifications"
+        persistent-hint
+        @update:model-value="toggle"
+      />
+      <v-btn
+        v-if="state === 'on'"
+        class="ml-auto"
+        color="primary-darken-2"
+        prepend-icon="fas fa-paper-plane"
+        size="small"
+        variant="tonal"
+        @click="sendTest"
+      >
+        {{ $t('user.pushNotifications.test') }}
       </v-btn>
-    </div>
-    <div v-else class="d-flex flex-column ga-2 flex-md-row justify-md-space-between align-md-center">
-      <div class="text-title-small">
-        Click on "Allow PUSH" and confirm the notification in browser's pop-up.
-      </div>
-      <v-btn color="info" @click="requestPermission">
-        Allow PUSH
-      </v-btn>
-    </div>
-  </v-alert>
+    </v-sheet>
+  </v-list-item>
 </template>
 
 <script lang="ts" setup>
-import { useHttp } from '@intake24/admin/services';
+import { computed, onMounted } from 'vue';
+
+import { useMessages } from '@intake24/admin/stores';
+import { useI18n } from '@intake24/ui';
 
 import { useWebPush } from './use-web-push';
 
-const http = useHttp();
-const { isPermissionGranted, isWebPushSupported, requestPermission } = useWebPush();
+const { i18n: { t } } = useI18n();
+const { state, sync, enable, disable, test } = useWebPush();
 
-async function testWebPush() {
-  await http.post('subscriptions/push');
-};
+const hint = computed(() => {
+  switch (state.value) {
+    case 'blocked':
+      return t('user.pushNotifications.blocked');
+    case 'unavailable':
+      return t('user.pushNotifications.unavailable');
+    default:
+      return t('user.pushNotifications.hint');
+  }
+});
+
+async function toggle() {
+  const wasOn = state.value === 'on';
+  await (wasOn
+    ? disable()
+    : enable());
+
+  // The user dismissed or declined the browser prompt
+  if (!wasOn && state.value !== 'on')
+    return;
+
+  useMessages().success(t('common.msg.updated', {
+    name: t('user.pushNotifications._'),
+  }));
+}
+
+async function sendTest() {
+  if (!(await test()))
+    useMessages().error(t('user.pushNotifications.testFailed'));
+}
+
+onMounted(sync);
 </script>

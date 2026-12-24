@@ -9,13 +9,13 @@ export default () => {
     await suite.sharedTests.assertMissingAuthentication('post', url);
   });
 
-  it('should return 200 and no content', async () => {
+  it('should return 200 and number of sent notifications', async () => {
     const { status, body } = await request(suite.app)
       .post(url)
       .set('Accept', 'application/json')
       .set('Authorization', suite.bearer.respondent);
 
     expect(status).toBe(200);
-    expect(body).toBeEmpty();
+    expect(body).toEqual({ sent: 0 });
   });
 };

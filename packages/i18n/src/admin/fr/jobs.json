@@ -69,6 +69,9 @@
     "PurgeExpiredTokens": {
       "_": "Purge expired access/refresh tokens"
     },
+    "JobStatusNotification": {
+      "_": "Système - Envoyer le statut de la tâche par e-mail"
+    },
     "LanguageTranslationsSync": {
       "_": "Langue - Synchroniser les traductions"
     },

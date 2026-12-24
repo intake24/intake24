@@ -30,6 +30,7 @@ export abstract class QueueHandler<T = any> {
 
   protected queue!: Queue<T>;
   protected workers: Worker<T>[] = [];
+  private readonly settling = new Set<Promise<void>>();
 
   public readonly queueEvents: QueueHandlerEventEmitter<T>;
 
@@ -61,6 +62,15 @@ export abstract class QueueHandler<T = any> {
     this.logger.error(`Unknown event error: ${err}`);
   }
 
+  // Workers do not wait for async event listeners when closing, so closeWorkers waits for the tracked ones
+  protected tracked<A extends unknown[]>(listener: (...args: A) => Promise<void>) {
+    return (...args: A): Promise<void> => {
+      const work = listener(...args).finally(() => this.settling.delete(work));
+      this.settling.add(work);
+      return work;
+    };
+  }
+
   // There is a QueueEvents class for this in BullMQ but it is very finnicky
   protected initQueueEvents() {
     for (const worker of this.workers) {
@@ -71,6 +81,7 @@ export abstract class QueueHandler<T = any> {
 
   public async closeWorkers(force = false) {
     await Promise.all(this.workers.map(worker => worker.close(force)));
+    await Promise.all(this.settling);
   }
 
   public async close() {

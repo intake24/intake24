@@ -13,6 +13,8 @@ import { QueueHandler } from './queue-handler';
 export default class TasksQueueHandler extends QueueHandler<JobData> {
   readonly name = 'tasks';
 
+  private readonly jobsQueueHandler;
+
   private readonly resolveDynamic;
 
   /**
@@ -20,8 +22,9 @@ export default class TasksQueueHandler extends QueueHandler<JobData> {
    * @param {IoC} { logger }
    * @memberof TasksQueueHandler
    */
-  constructor({ logger, queueConfig, resolveDynamic }: Pick<IoC, 'logger' | 'queueConfig' | 'resolveDynamic'>) {
+  constructor({ jobsQueueHandler, logger, queueConfig, resolveDynamic }: Pick<IoC, 'jobsQueueHandler' | 'logger' | 'queueConfig' | 'resolveDynamic'>) {
     super(queueConfig, logger.child({ service: 'TasksQueueHandler' }));
+    this.jobsQueueHandler = jobsQueueHandler;
     this.resolveDynamic = resolveDynamic;
   }
 
@@ -50,7 +53,7 @@ export default class TasksQueueHandler extends QueueHandler<JobData> {
       .on('completed', (job) => {
         this.logger.info(`${this.name}: ${job.name} | ${job.id} has completed.`);
       })
-      .on('failed', (job, err) => {
+      .on('failed', this.tracked(async (job: BullJob<JobData> | undefined, err: Error) => {
         const { message, name, stack } = err;
         const jobInfo = job
           ? `${job.name} | ${job.id}`
@@ -61,7 +64,17 @@ export default class TasksQueueHandler extends QueueHandler<JobData> {
           name,
           stack,
         });
-      })
+
+        if (!job)
+          return;
+
+        try {
+          await this.reportFailure(job, message);
+        }
+        catch (reportErr) {
+          this.logEventError(reportErr);
+        }
+      }))
       .on('error', (err) => {
         this.logEventError(err);
       });
@@ -89,6 +102,26 @@ export default class TasksQueueHandler extends QueueHandler<JobData> {
 
     const newJob = this.resolveDynamic(type);
     await newJob.run(job);
+  }
+
+  private async reportFailure(job: BullJob<JobData>, error: string) {
+    const { name, repeatJobKey, processedOn, finishedOn, data: { type } } = job;
+    if (!repeatJobKey)
+      throw new Error(`Task job ${job.id} has no scheduler key.`);
+
+    const id = repeatJobKey.replace('db-', '');
+    await this.jobsQueueHandler.emailSupport({
+      task: {
+        id,
+        name,
+        type,
+        error,
+        startedAt: processedOn
+          ? new Date(processedOn).toISOString()
+          : null,
+        completedAt: new Date(finishedOn ?? Date.now()).toISOString(),
+      },
+    }, `task:${id}`);
   }
 
   private async clearScheduledJobs() {

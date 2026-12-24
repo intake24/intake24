@@ -2,20 +2,17 @@ import type { Express } from 'express';
 
 import type { Ops } from '@intake24/api/app';
 
-import path from 'node:path';
-import { URL } from 'node:url';
-
 import bodyParser from 'body-parser';
-import CleanCSS from 'clean-css';
 import { RedisStore } from 'connect-redis';
 import cookieParser from 'cookie-parser';
 import expressSession from 'express-session';
-import { pick } from 'lodash-es';
 import morgan from 'morgan';
 import nunjucks from 'nunjucks';
 
 import ioc from '@intake24/api/ioc';
 import { httpLogger as stream } from '@intake24/common-backend';
+
+import { configureTemplates } from './templates';
 
 export default (express: Express, { config }: Ops) => {
   const {
@@ -57,25 +54,5 @@ export default (express: Express, { config }: Ops) => {
   express.engine('njk', nunjucks.render);
   express.set('view engine', 'njk');
 
-  nunjucks
-    .configure([
-      path.resolve('public'),
-      path.resolve('resources/views'),
-    ], {
-      autoescape: true,
-      express,
-      noCache: isDev,
-    })
-    .addGlobal('app', {
-      ...pick(app, [
-        'name',
-        'icon',
-        'fullName',
-        'poweredBy',
-      ]),
-      year: new Date().getFullYear(),
-      replyTo: mail.replyTo,
-    })
-    .addGlobal('asset', (content: string) => new URL(content, app.urls.base).href)
-    .addFilter('inlineCSS', (content: string) => new CleanCSS().minify(content).styles);
+  configureTemplates({ app, mail, express });
 };

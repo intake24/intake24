@@ -22,6 +22,7 @@ export type CacheKeyPrefix
     | 'food-parent-cache'
     | 'food-entry'
     | 'food-parent-categories'
+    | 'support-notified'
     | 'survey-search-settings'
     | 'user-submissions';
 export type CacheKey
@@ -111,6 +112,19 @@ export default class Cache extends HasRedisClient {
     );
 
     return !!result;
+  }
+
+  /**
+   * Store item only if the key does not exist yet
+   *
+   * @param {CacheKey} key
+   * @param {CacheValue} value
+   * @param {StringValue} ttl expiration time in 'ms' string format
+   * @returns {Promise<boolean>} whether the item was stored
+   * @memberof Cache
+   */
+  async add(key: CacheKey, value: CacheValue, ttl: StringValue): Promise<boolean> {
+    return !!(await this.redis.set(key, stringify(value), 'PX', ms(ttl), 'NX'));
   }
 
   async setAdd(key: CacheKey, ...value: string[]): Promise<number> {

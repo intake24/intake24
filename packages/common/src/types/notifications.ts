@@ -33,7 +33,10 @@ export type SlackNotification = z.infer<typeof slackNotification>;
 export const webhookNotification = z.object({
   type: z.enum(eventTypes),
   channel: z.literal('webhook'),
-  url: z.url(),
+  url: z.url({ abort: true }).refine((value) => {
+    const { username, password } = new URL(value);
+    return !username && !password;
+  }, { message: 'Webhook URL must not contain a username or password' }),
 });
 
 export type WebhookNotification = z.infer<typeof webhookNotification>;

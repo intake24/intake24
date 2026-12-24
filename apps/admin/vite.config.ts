@@ -35,6 +35,7 @@ export default defineConfig(({ mode }) => {
     EMPTY_OUT_DIR = 'true',
     DEV_HTTPS,
     DEV_MKCERT_PATH,
+    DEV_PWA,
     VITE_APP_NAME: appName,
     VITE_CAPTCHA_PROVIDER: captchaProvider,
     VUE_DEV_TOOLS,
@@ -45,6 +46,7 @@ export default defineConfig(({ mode }) => {
   const disablePwa = !!(DISABLE_PWA === 'true');
   const emptyOutDir = !!(EMPTY_OUT_DIR === 'true');
   const https = !!(DEV_HTTPS === 'true');
+  const devPwa = !!(DEV_PWA === 'true');
   const vueDevTools = !!(VUE_DEV_TOOLS === 'true');
   const analyzeBundle = !!(ANALYZE_BUNDLE === 'true');
 
@@ -128,6 +130,7 @@ export default defineConfig(({ mode }) => {
       }),
       VitePWA({
         disable: disablePwa,
+        devOptions: { enabled: devPwa },
         registerType: 'autoUpdate',
         includeAssets: [
           'icons/icon.svg',

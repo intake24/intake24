@@ -26,6 +26,10 @@ User can change their password by entering the current password and the new pass
 
 - `language` - user's preferred language
 
+- `email notifications` - emails about finished jobs and, for support users, about failures
+
+- `push notifications` - browser notifications about finished jobs. This setting applies only to the browser it is changed in. `Test` sends a test notification to all browsers where the user has it turned on.
+
 ## Multi-factor authentication
 
 Multi-factor authentication can be set up by adding at least one authentication method and then enabling the multi-factor authentication toggle.

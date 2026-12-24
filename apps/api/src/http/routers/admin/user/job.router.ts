@@ -58,8 +58,6 @@ export function job() {
       handler: async ({ body: { type, params }, req }) => {
         const { userId } = req.scope.cradle.user;
 
-        console.log('Submitting job with params', type, params);
-
         switch (type) {
           case 'ResourceExport':
             if ('resource' in params) {

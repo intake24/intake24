@@ -2,8 +2,6 @@ import type { ErrorRequestHandler, NextFunction, Request, Response } from 'expre
 import type { ValidationError } from 'express-validator';
 import type { ValidationError as SequelizeValidationError, ValidationErrorItem } from 'sequelize';
 
-import { HttpStatusCode } from 'axios';
-
 import { ConflictError } from '@intake24/api/http/errors';
 
 function toExpressValidationError(item: ValidationErrorItem): ValidationError {
@@ -39,7 +37,7 @@ export const handleSequelizeErrors: ErrorRequestHandler = (
 ) => {
   switch (err.name) {
     case 'SequelizeUniqueConstraintError':
-      res.status(HttpStatusCode.Conflict);
+      res.status(409);
       res.json(toExpressValidationErrors(err as SequelizeValidationError));
       break;
     default:

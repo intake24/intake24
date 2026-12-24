@@ -88,6 +88,12 @@ For production, it is recommended to use `http` protocol and reverse proxy (e.g.
 
 Path to local certificates folder. Certificates are stored in user home directory by default, i.e. resolves to default: `~/vite-plugin-mkcert`.
 
+### DEV_PWA
+
+Flag whether to run the service worker in the dev server, e.g. to test push notifications. Defaults to `false`. It has no effect if `DISABLE_PWA` is `true`.
+
+The browser keeps the service worker after this is turned off. Unregister it in the browser's dev tools (`Application` - `Service workers`).
+
 ## Vite public vars
 
 ### VITE_APP_NAME

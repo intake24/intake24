@@ -9,6 +9,15 @@
   "name": "Name",
   "email": "Email",
   "phone": "Phone",
+  "emailNotifications": "Email notifications",
+  "pushNotifications": {
+    "_": "Push notifications",
+    "hint": "On this browser only",
+    "blocked": "Blocked. Allow notifications for this site in your browser settings.",
+    "unavailable": "Not available in this browser.",
+    "test": "Test",
+    "testFailed": "The test notification could not be delivered. Turn push notifications off and on again."
+  },
   "permissions": "Assigned permissions",
   "roles": "Assigned roles",
   "identities": {

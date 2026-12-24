@@ -459,9 +459,6 @@ importers:
       awilix:
         specifier: ^14.0.2
         version: 14.0.2
-      axios:
-        specifier: ^1.22.0
-        version: 1.22.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       body-parser:
         specifier: ^2.4.0
         version: 2.4.0(supports-color@10.2.2)
@@ -471,9 +468,6 @@ importers:
       bytes:
         specifier: ^3.1.2
         version: 3.1.2
-      clean-css:
-        specifier: ^5.3.3
-        version: 5.3.3
       connect-redis:
         specifier: ^8.1.0
         version: 8.1.0(express-session@1.19.0(supports-color@10.2.2))
@@ -652,9 +646,6 @@ importers:
       '@types/bytes':
         specifier: ^3.1.7
         version: 3.1.7
-      '@types/clean-css':
-        specifier: ^4.2.11
-        version: 4.2.11
       '@types/cookie-parser':
         specifier: ^1.4.10
         version: 1.4.10(@types/express@5.0.6)
@@ -4098,9 +4089,6 @@ packages:
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
-
-  '@types/clean-css@4.2.11':
-    resolution: {integrity: sha512-Y8n81lQVTAfP2TOdtJJEsCoYl1AnOkqDqMvXb9/7pfgZZ7r8YrEyurrAvAoAjHOGXKRybay+5CsExqIH6liccw==}
 
   '@types/connect@3.4.38':
     resolution: {integrity: sha512-K6uROf1LD88uDQqJCktA4yzL1YYAK6NgfsI0v/mTgyPKWsX1CnJ0XPSDhViejru1GcRkLWb8RlzFYJRqGUbaug==}
@@ -12433,11 +12421,6 @@ snapshots:
     dependencies:
       '@types/deep-eql': 4.0.2
       assertion-error: 2.0.1
-
-  '@types/clean-css@4.2.11':
-    dependencies:
-      '@types/node': 26.6.12
-      source-map: 0.6.1
 
   '@types/connect@3.4.38':
     dependencies:

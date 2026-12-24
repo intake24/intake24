@@ -248,7 +248,6 @@ export default class PackageImport extends BaseJob<'PackageImport'> {
     if (this.packageIoConfig.instantIndexRebuild) {
       await this.scheduler.jobs.addJob({
         type: 'LocaleIndexBuild',
-        userId: this.userId,
         params: { force: false },
       });
     }

@@ -1,4 +1,4 @@
-import type { Job as BullJob, JobsOptions } from 'bullmq';
+import type { Job as BullJob, JobProgress, JobsOptions } from 'bullmq';
 
 import type { PushPayload } from '..';
 import type { IoC } from '@intake24/api/ioc';
@@ -11,6 +11,7 @@ import { v7 } from 'uuid';
 import { requestContextStorage } from '@intake24/common-backend';
 import { Job as DbJob } from '@intake24/db';
 
+import { shouldEmailSupport, shouldNotify } from './job-notifications';
 import { QueueHandler } from './queue-handler';
 
 export type JobInput<T extends JobType> = {
@@ -19,22 +20,19 @@ export type JobInput<T extends JobType> = {
   userId?: string | null;
 };
 
-export type NotificationPayload = {
-  jobId: string;
-  status: 'success' | 'error';
-  message?: string;
-};
-
-const mailJobRetry: JobsOptions = {
+const deliveryRetry: JobsOptions = {
   attempts: 5,
   backoff: { type: 'exponential', delay: 60_000 },
 };
 
 const jobRetries: Partial<Record<JobType, JobsOptions>> = {
-  SurveyFeedbackNotification: mailJobRetry,
-  SurveyHelpRequestNotification: mailJobRetry,
-  UserEmailVerificationNotification: mailJobRetry,
-  UserPasswordResetNotification: mailJobRetry,
+  JobStatusNotification: deliveryRetry,
+  // Webhooks share workers with survey submissions, so an endpoint that hangs must not hold them for long
+  SurveyEventNotification: { ...deliveryRetry, attempts: 3 },
+  SurveyFeedbackNotification: deliveryRetry,
+  SurveyHelpRequestNotification: deliveryRetry,
+  UserEmailVerificationNotification: deliveryRetry,
+  UserPasswordResetNotification: deliveryRetry,
 };
 
 function getErrorType(error: unknown): string | null {
@@ -53,6 +51,7 @@ function getErrorType(error: unknown): string | null {
 export default class JobsQueueHandler extends QueueHandler<JobData> {
   readonly name = 'jobs';
 
+  private readonly cache;
   private readonly pusher;
   private readonly resolveDynamic;
 
@@ -62,8 +61,9 @@ export default class JobsQueueHandler extends QueueHandler<JobData> {
    * @param {string} name
    * @memberof JobsQueueHandler
    */
-  constructor({ queueConfig, logger, pusher, resolveDynamic }: Pick<IoC, 'queueConfig' | 'logger' | 'pusher' | 'resolveDynamic'>) {
+  constructor({ cache, queueConfig, logger, pusher, resolveDynamic }: Pick<IoC, 'cache' | 'queueConfig' | 'logger' | 'pusher' | 'resolveDynamic'>) {
     super(queueConfig, logger.child({ service: 'JobsQueueHandler' }));
+    this.cache = cache;
     this.pusher = pusher;
     this.resolveDynamic = resolveDynamic;
   }
@@ -92,7 +92,7 @@ export default class JobsQueueHandler extends QueueHandler<JobData> {
       const worker = new Worker(this.name, this.processor.bind(this), options);
 
       worker
-        .on('progress', async (job, progress) => {
+        .on('progress', this.tracked(async (job: BullJob<JobData>, progress: JobProgress) => {
           this.logger.debug(`${this.name}: ${job.name} | ${job.id} progress has been updated.`);
 
           const dbId = job.id?.replace('db-', '');
@@ -117,8 +117,8 @@ export default class JobsQueueHandler extends QueueHandler<JobData> {
               this.logEventError(err);
             }
           }
-        })
-        .on('completed', async (job) => {
+        }))
+        .on('completed', this.tracked(async (job: BullJob<JobData>) => {
           this.logger.info(`${this.name}: ${job.name} | ${job.id} has completed.`);
 
           const dbId = job.id?.replace('db-', '');
@@ -134,21 +134,19 @@ export default class JobsQueueHandler extends QueueHandler<JobData> {
               return;
             }
 
-            await Promise.all([
-              dbJob.update({
-                completedAt: new Date(),
-                progress: 1,
-                successful: true,
-                returnValue: job.returnvalue as any,
-              }),
-              this.notify(dbJob.userId, { jobId: dbId, status: 'success' }),
-            ]);
+            await dbJob.update({
+              completedAt: new Date(),
+              progress: 1,
+              successful: true,
+              returnValue: job.returnvalue as any,
+            });
+            await this.notify(dbJob);
           }
           catch (err) {
             this.logEventError(err);
           }
-        })
-        .on('failed', async (job, err) => {
+        }))
+        .on('failed', this.tracked(async (job: BullJob<JobData> | undefined, err: Error) => {
           const { message, name, stack } = err;
           const jobInfo = job
             ? `${job.name} | ${job.id}`
@@ -178,30 +176,24 @@ export default class JobsQueueHandler extends QueueHandler<JobData> {
 
             const errorType = getErrorType(err);
 
-            await Promise.all([
-              dbJob.update({
-                completedAt: new Date(),
-                progress: 1,
-                successful: false,
-                message: job.failedReason,
-                errorDetails: 'details' in err
-                  ? (err as any).details
-                  : null,
-                errorType,
-                returnValue: job.returnvalue as any,
-                stackTrace: job.stacktrace,
-              }),
-              this.notify(dbJob.userId, {
-                jobId: dbId,
-                status: 'error',
-                message: job.failedReason,
-              }),
-            ]);
+            await dbJob.update({
+              completedAt: new Date(),
+              progress: 1,
+              successful: false,
+              message: job.failedReason,
+              errorDetails: 'details' in err
+                ? (err as any).details
+                : null,
+              errorType,
+              returnValue: job.returnvalue as any,
+              stackTrace: job.stacktrace,
+            });
+            await this.notify(dbJob);
           }
           catch (err) {
             this.logEventError(err);
           }
-        })
+        }))
         .on('error', (err) => {
           this.logEventError(err);
         });
@@ -299,30 +291,70 @@ export default class JobsQueueHandler extends QueueHandler<JobData> {
   }
 
   /**
-   * Notify user about finished job
+   * Email support about a failure
    *
-   * @param {(string | null)} userId
-   * @param {NotificationPayload} payload
+   * @param {JobParams['JobStatusNotification']} params
+   * @param {string} [limitKey] failures sharing a key send at most one email per hour
    * @memberof JobsQueueHandler
    */
-  public async notify(userId: string | null, payload: NotificationPayload) {
-    if (!userId)
+  public async emailSupport(params: JobParams['JobStatusNotification'], limitKey?: string) {
+    if (limitKey && !(await this.cache.add(`support-notified:${limitKey}`, true, '1h')))
       return;
 
+    try {
+      await this.addJob({ type: 'JobStatusNotification', params });
+    }
+    catch (err) {
+      if (limitKey)
+        await this.cache.forget(`support-notified:${limitKey}`);
+      throw err;
+    }
+  }
+
+  private getSupportLimitKey({ type, params }: DbJob) {
+    switch (type) {
+      // Each failed submission may be a lost recall, so none are held back
+      case 'SurveySubmission':
+        return undefined;
+      case 'SurveyEventNotification':
+        return `survey:${(params as JobParams['SurveyEventNotification']).surveyId}`;
+      default:
+        return `job:${type}`;
+    }
+  }
+
+  private async notify(job: DbJob) {
+    const { id, type, userId, successful } = job;
+
+    if (!userId || !shouldNotify(type)) {
+      if (!successful && shouldEmailSupport(type)) {
+        await this.emailSupport({ jobId: id }, this.getSupportLimitKey(job));
+      }
+      return;
+    }
+
+    await Promise.all([
+      this.pusher.webPush(userId, this.createPushPayload(job)),
+      this.addJob({
+        type: 'JobStatusNotification',
+        params: { jobId: id },
+      }),
+    ]);
+  }
+
+  private createPushPayload({ id, successful, message }: DbJob): PushPayload {
     const body = [
       'Requested action has just finished. Click on the notification to show details in application.',
     ];
-    if (payload.message)
-      body.push(`Details: ${payload.message}`);
+    if (!successful && message)
+      body.push(`Details: ${message}`);
 
-    const pushPayload: PushPayload = {
-      title: `${payload.status === 'success'
-        ? '✔️'
-        : '❌'} ${payload.status.toUpperCase()}: Job has finished.`,
+    return {
+      title: `${successful
+        ? '✔️ SUCCESS'
+        : '❌ ERROR'}: Job has finished.`,
       body: body.join(' '),
-      url: `jobs/${payload.jobId}`,
+      url: `user/jobs/${id}`,
     };
-
-    return await this.pusher.webPush(userId, pushPayload);
   }
 }

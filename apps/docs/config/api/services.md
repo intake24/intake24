@@ -159,6 +159,8 @@ Support list ID for support-related communications.
 
 Provides web-push functionality for supported browsers.
 
+Subscriptions are only accepted for the push services of Chrome-based browsers, Firefox, Edge and Safari. If the VAPID keys change, old subscriptions are removed when the next notification fails, and browsers subscribe again when the user next opens the admin app.
+
 To enable the functionality, VAPID keys has to be generated.
 
 ```sh

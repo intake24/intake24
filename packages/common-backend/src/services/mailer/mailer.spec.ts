@@ -31,6 +31,19 @@ describe('mailer', () => {
     await expect(createMailer({ mailer: 'log' }).sendMail({ to: 'a@example.com', subject: 'x', html: '<p>x</p>' })).resolves.toBeUndefined();
   });
 
+  it('should keep detail rows apart and drop preview text in the plain text part', async () => {
+    const sendMail = vi.fn().mockResolvedValue({ messageId: '1' });
+    vi.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail } as any);
+
+    await createMailer({ mailer: 'log' }).sendMail({
+      to: 'a@example.com',
+      subject: 'x',
+      html: '<div class="preview">Hidden</div><table class="details"><tr><td>Study</td><td>Demo</td></tr><tr><td>Username</td><td>abc</td></tr></table>',
+    });
+
+    expect(sendMail.mock.lastCall?.[0].text).toMatch(/^Study +Demo\nUsername +abc$/);
+  });
+
   it('should propagate transport errors', async () => {
     vi.spyOn(nodemailer, 'createTransport').mockReturnValue({
       sendMail: () => Promise.reject(new Error('SMTP down')),

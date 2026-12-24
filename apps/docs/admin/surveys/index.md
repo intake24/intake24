@@ -22,7 +22,7 @@ Survey section allows to manage surveys.
 
 - `End date` - End date of the survey
 
-- `Support email` - Email associated with the survey. `Help requests` are sent to this email unless there are users specifically assigned with `support` permission in security tab, in which case the the `help requests` are sent to those users.
+- `Support email` - Email associated with the survey. `Help requests` are sent to this email unless there are users specifically assigned with `support` permission in security tab, in which case the `help requests` are sent to those users. Emails about failed survey webhooks go to the same people.
 
 - `State` - Survey state
   - `Not started` - Respondent won't be allowed to complete a recall
@@ -91,7 +91,7 @@ Supported events:
 
 Supported notifications:
 
-- `webhook` - Provides URL to be called with payload
+- `webhook` - Provides URL to be called with payload. The URL must not contain a username or password.
 
 ```http
 POST https://my-submission-notification-url.example.com

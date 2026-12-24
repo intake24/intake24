@@ -5,15 +5,15 @@ import type { IoC } from '@intake24/api/ioc';
 import type { SecurableType } from '@intake24/common/security';
 import type { UserCustomField as UserCustomFieldInput } from '@intake24/common/types';
 import type { UserInput } from '@intake24/common/types/http/admin';
-import type { Securable, SystemDB, UserPasswordAttributes } from '@intake24/db';
+import type { Securable, Survey, SystemDB, UserPasswordAttributes } from '@intake24/db';
 
-import { uniqBy, xor } from 'lodash-es';
+import { uniq, xor } from 'lodash-es';
 import { Op } from 'sequelize';
 
 import { ForbiddenError, NotFoundError } from '@intake24/api/http/errors';
 import { toSimpleName } from '@intake24/api/util';
 import { defaultAlgorithm } from '@intake24/common-backend';
-import { ACL_PAT_KEY, ACL_PERMISSIONS_KEY, ACL_ROLES_KEY, globalSupport, respondentSuffix } from '@intake24/common/security';
+import { ACL_PAT_KEY, ACL_PERMISSIONS_KEY, ACL_ROLES_KEY, globalSupport, respondentSuffix, systemSupport } from '@intake24/common/security';
 import { escapeLike, randomString } from '@intake24/common/util';
 import {
   Permission,
@@ -40,6 +40,9 @@ export type CreateUserOptions = {
   notify?: boolean;
   userAgent?: string;
 };
+
+// Failure reports respect the email notification preference, respondents' help requests do not
+export type SupportPurpose = 'help-request' | 'failure-report';
 
 // Respondent = has a respondent permission or a survey alias, and no other permission (direct or via role) or securable access.
 function notRespondent(eb: ExpressionBuilder<SystemDB, 'users'>) {
@@ -612,70 +615,75 @@ function adminUserService({
     await Promise.all([...affected].map(flushACLCacheByUserId));
   };
 
-  /**
-   * Fetch all user with survey support securable
-   *
-   * @param {string} surveyId
-   * @returns {Promise<User[]>}
-   */
-  const getSurveySupportUsers = async (surveyId: string): Promise<User[]> =>
-    User.findAll({
-      where: {
-        email: { [Op.ne]: null },
-      },
-      include: [
-        {
-          association: 'securables',
-          where: { securableType: 'Survey', securableId: surveyId, action: 'support' },
-          required: true,
-        },
-      ],
-    });
+  const supportUserWhere = (purpose: SupportPurpose) => ({
+    email: { [Op.ne]: null },
+    disabledAt: null,
+    ...(purpose === 'failure-report' && { emailNotifications: true }),
+  });
 
-  /**
-   * Fetch all users with `globalSupport` permission
-   *
-   * @returns {Promise<User[]>}
-   */
-  const getGlobalSupportUsers = async (): Promise<User[]> => {
+  const toEmails = (users: User[]) => uniq(users.map(({ email }) => email!));
+
+  const getEmailsByPermission = async (name: string, purpose: SupportPurpose): Promise<string[]> => {
+    const permissions = {
+      association: 'permissions',
+      required: true,
+      through: { attributes: [] },
+      where: { name },
+    };
+    const where = supportUserWhere(purpose);
+
     const users = await Promise.all([
       User.findAll({
-        where: {
-          email: { [Op.ne]: null },
-        },
-        include: [
-          {
-            association: 'permissions',
-            required: true,
-            through: { attributes: [] },
-            where: { name: globalSupport },
-          },
-        ],
+        where,
+        include: [permissions],
       }),
       User.findAll({
-        where: {
-          email: { [Op.ne]: null },
-        },
+        where,
         include: [
           {
             association: 'roles',
             required: true,
             through: { attributes: [] },
-            include: [
-              {
-                association: 'permissions',
-                required: true,
-                through: { attributes: [] },
-                where: { name: globalSupport },
-              },
-            ],
+            include: [permissions],
           },
         ],
       }),
     ]);
 
-    return uniqBy(users.flat(), 'id');
+    return toEmails(users.flat());
   };
+
+  /**
+   * Resolve who supports the survey: its support users, else its support email, else global support users
+   */
+  const getSurveySupportEmails = async (
+    survey: Pick<Survey, 'id' | 'supportEmail'>,
+    purpose: SupportPurpose,
+  ): Promise<string[]> => {
+    const surveyUsers = await User.findAll({
+      where: supportUserWhere('help-request'),
+      include: [
+        {
+          association: 'securables',
+          where: { securableType: 'Survey', securableId: survey.id, action: 'support' },
+          required: true,
+        },
+      ],
+    });
+    // Users who opted out still count, otherwise their failure reports would go to someone else
+    if (surveyUsers.length) {
+      return toEmails(purpose === 'failure-report'
+        ? surveyUsers.filter(user => user.emailNotifications)
+        : surveyUsers);
+    }
+
+    if (survey.supportEmail)
+      return [survey.supportEmail];
+
+    return getEmailsByPermission(globalSupport, purpose);
+  };
+
+  const getSystemSupportEmails = () => getEmailsByPermission(systemSupport, 'failure-report');
 
   return {
     flushACLCache,
@@ -700,8 +708,8 @@ function adminUserService({
     removeSecurableAccess,
     setSecurableOwner,
     destroySecurable,
-    getSurveySupportUsers,
-    getGlobalSupportUsers,
+    getSurveySupportEmails,
+    getSystemSupportEmails,
   };
 }
 

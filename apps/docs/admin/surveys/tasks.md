@@ -40,7 +40,7 @@ Tasks section allows to submit resource specific tasks into the job queue with a
 }
 ```
 
-When valid `notification` is set in survey settings, job is called for corresponding event.
+When valid `notification` is set in survey settings, job is called for corresponding event. Each webhook is tried up to 3 times, waiting up to 5 seconds for a response, so the receiving endpoint may get the same event more than once. If it still fails, survey support is notified by email.
 
 If [survey external communication](/admin/surveys/#external-communication) specifies JWT secret, signed JWT token is attached as Bearer in `Authorization` header of the request.
 

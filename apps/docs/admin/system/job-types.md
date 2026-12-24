@@ -6,6 +6,7 @@ Jobs types available in system.
   - [CleanRedisStore](#cleanredisstore)
   - [CleanStorageFiles](#cleanstoragefiles)
   - [FeedbackSchemesSync](#feedbackschemessync)
+  - [JobStatusNotification](#jobstatusnotification)
   - [LanguageTranslationsSync](#languagetranslationssync)
   - [PurgeExpiredTokens](#purgeexpiredtokens)
   - [Resource export](#resource-export)
@@ -41,6 +42,37 @@ This needs to be run if feedback scheme structure changes, e.g. new non-optional
 
 ```json
 {}
+```
+
+## JobStatusNotification
+
+`JobStatusNotification` sends an email about a finished job or a failed scheduled task. It is queued automatically.
+
+- Users are emailed when a job they started completes or fails. The email is not sent if the user has turned off email notifications, has a disabled account, or has no email address.
+- Users with the [`system-support`](/admin/acl/resources#special-purpose-permissions) permission are emailed about failed scheduled tasks, failed jobs without a user, and failed automatic jobs such as survey submissions.
+- Survey support is emailed about failed survey webhooks: users with `support` access to the survey, otherwise the survey's support email, otherwise users with the `globalsupport` permission. Support users who turned off email notifications are skipped, and nobody else is emailed in their place.
+
+Each scheduled task, job type and survey with failing webhooks sends at most one email per hour. Every failed survey submission is sent.
+
+```json
+{
+  "jobId": string
+}
+```
+
+For a scheduled task, which has no job record:
+
+```json
+{
+  "task": {
+    "id": string,
+    "name": string,
+    "type": string,
+    "error": string,
+    "startedAt": string | null,
+    "completedAt": string
+  }
+}
 ```
 
 ## LanguageTranslationsSync

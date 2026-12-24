@@ -1,17 +1,18 @@
 {% import "mail/layouts/elements.njk" as elements %}
 
 {% extends "mail/layouts/layout.njk" %}
-{% block preview %}
-Dietary feedback based on the recalls
-{% endblock %}
+{% block preview %}Dietary feedback based on your recalls{% endblock %}
+
+{% block eyebrow %}Feedback{% endblock %}
 
 {% block body %}
+<h1>Your dietary feedback</h1>
 <p>Hello,</p>
 <p>Please find attached your dietary feedback based on the recalls you have completed using Intake24.</p>
-<p>You can revisit your feedback here.</p>
+<p>You can also revisit your feedback online.</p>
 {{ elements.button(action.url, action.text) }}
 <p>
-Kind regards,<br />
+Kind regards,<br>
 {{ app.name }} Team
 </p>
 {% endblock %}

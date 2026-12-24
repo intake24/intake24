@@ -3,7 +3,7 @@ import type { Store } from 'express-rate-limit';
 
 import type { RateLimit, RateLimitBucketName } from '@intake24/api/config';
 
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 
 export type BucketCount = 'all' | 'failures' | 'successes';
 

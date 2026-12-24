@@ -1,67 +1,108 @@
-import { computed, onMounted, ref } from 'vue';
+import { ref } from 'vue';
 
 import { useHttp } from '@intake24/admin/services';
+
+export type WebPushState = 'unavailable' | 'blocked' | 'off' | 'on';
+
+function hasCurrentKey({ options: { applicationServerKey } }: PushSubscription) {
+  if (!applicationServerKey)
+    return false;
+
+  const key = btoa(String.fromCharCode(...new Uint8Array(applicationServerKey)))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+
+  return key === import.meta.env.VITE_WEBPUSH_PUBLIC_KEY.replaceAll('=', '');
+}
+
+async function getPushManager() {
+  const isSupported = window.isSecureContext && 'Notification' in window && 'serviceWorker' in navigator;
+  if (!isSupported)
+    return undefined;
+
+  const registration = await navigator.serviceWorker.getRegistration();
+  return registration?.pushManager;
+}
+
+async function subscribe(pushManager: PushManager) {
+  return pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: import.meta.env.VITE_WEBPUSH_PUBLIC_KEY,
+  });
+}
 
 export function useWebPush() {
   const http = useHttp();
 
-  const permission = ref<NotificationPermission | null>(null);
-  const isPermissionGranted = computed(() => permission.value === 'granted');
-  const isWebPushSupported = computed(() => {
-    const { protocol, hostname } = window.location;
+  const state = ref<WebPushState>('unavailable');
 
-    return (
-      (hostname === 'localhost' || protocol === 'https:')
-      && 'Notification' in window
-      && 'serviceWorker' in navigator
-    );
-  });
-
-  async function requestPermission() {
-    if (!isWebPushSupported.value)
+  /**
+   * Save the subscription this browser already has. It never creates the first one, so a browser that was switched off stays off.
+   */
+  async function sync() {
+    const pushManager = await getPushManager();
+    if (!pushManager) {
+      state.value = 'unavailable';
       return;
+    }
 
-    permission.value = await Notification.requestPermission();
-
-    if (isPermissionGranted.value)
-      await subscribe();
-  };
-
-  async function subscribe() {
-    if (!isPermissionGranted.value)
+    if (Notification.permission === 'denied') {
+      state.value = 'blocked';
       return;
-
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (!registration)
-      return;
-
-    const { pushManager } = registration;
+    }
 
     let subscription = await pushManager.getSubscription();
-
-    if (!subscription) {
-      subscription = await pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: import.meta.env.VITE_WEBPUSH_PUBLIC_KEY,
-      });
-    }
-    await http.post('subscriptions', { subscription });
-  };
-
-  onMounted(async () => {
-    if (!isWebPushSupported.value) {
-      console.warn(`Notification or serviceWorker API not supported by browser.`);
+    if (!subscription || Notification.permission !== 'granted') {
+      state.value = 'off';
       return;
     }
 
-    permission.value = Notification.permission;
-  });
+    // The push service rejects messages signed with a different key than the browser subscribed with
+    if (!hasCurrentKey(subscription)) {
+      await subscription.unsubscribe();
+      subscription = await subscribe(pushManager);
+    }
+
+    state.value = 'off';
+    await http.post('subscriptions', { subscription });
+    state.value = 'on';
+  }
+
+  async function enable() {
+    const permission = await Notification.requestPermission();
+    const pushManager = await getPushManager();
+
+    if (permission === 'granted' && pushManager && !(await pushManager.getSubscription()))
+      await subscribe(pushManager);
+
+    await sync();
+  }
+
+  async function disable() {
+    const pushManager = await getPushManager();
+    const subscription = await pushManager?.getSubscription();
+
+    if (subscription) {
+      await http.delete('subscriptions', {
+        data: { endpoint: subscription.endpoint },
+      });
+      await subscription.unsubscribe();
+    }
+
+    state.value = 'off';
+  }
+
+  async function test() {
+    const { data: { sent } } = await http.post<{ sent: number }>('subscriptions/push');
+    return sent > 0;
+  }
 
   return {
-    isPermissionGranted,
-    isWebPushSupported,
-    permission,
-    requestPermission,
-    subscribe,
+    state,
+    sync,
+    enable,
+    disable,
+    test,
   };
 }

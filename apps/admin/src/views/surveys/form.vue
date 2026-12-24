@@ -501,10 +501,10 @@
             </v-text-field>
             <event-notifications
               v-model="data.notifications"
-              :error-messages="errors.get('notifications')"
               name="notifications"
-              @update:model-value="errors.clear('notifications')"
+              @update:model-value="errors.clear('notifications*')"
             />
+            <error-list :errors="errors.get('notifications*')" />
           </v-col>
           <v-col :cols="$vuetify.display.mdAndUp ? `auto` : '12'">
             <v-divider :vertical="$vuetify.display.mdAndUp" />
@@ -609,7 +609,7 @@ import { defineComponent, ref } from 'vue';
 import { EventNotifications, SelectResource } from '@intake24/admin/components/dialogs';
 import InformationPopup from '@intake24/admin/components/dialogs/information-popup.vue';
 import { formMixin } from '@intake24/admin/components/entry';
-import { DatePicker } from '@intake24/admin/components/forms';
+import { DatePicker, ErrorList } from '@intake24/admin/components/forms';
 import { useEntry, useEntryFetch, useEntryForm } from '@intake24/admin/composables';
 import {
   defaultOverrides,
@@ -700,6 +700,7 @@ export default defineComponent({
     ConfirmDialog,
     InformationPopup,
     DatePicker,
+    ErrorList,
     EventNotifications,
     SelectResource,
   },

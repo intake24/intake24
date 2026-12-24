@@ -22,21 +22,25 @@ export const subscription = contract.router({
   unsubscribe: {
     method: 'DELETE',
     path: '/subscriptions',
-    body: null,
+    body: z.object({
+      endpoint: z.string(),
+    }),
     responses: {
       200: contract.noBody(),
     },
     summary: 'Unsubscribe from push notification',
-    description: 'Unsubscribe user from receiving web-push notifications.',
+    description: 'Remove web-push subscription of a single browser, identified by the subscription endpoint.',
   },
   push: {
     method: 'POST',
     path: '/subscriptions/push',
     body: null,
     responses: {
-      200: contract.noBody(),
+      200: z.object({
+        sent: z.number().int(),
+      }),
     },
     summary: 'Ping push',
-    description: 'Send test push notification to user.',
+    description: 'Send test push notification to user. It returns the number of browsers it was sent to.',
   },
 });

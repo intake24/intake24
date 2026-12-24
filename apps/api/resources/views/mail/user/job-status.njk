@@ -1,0 +1,30 @@
+{% import "mail/layouts/elements.njk" as elements %}
+
+{% extends "mail/layouts/layout.njk" %}
+{% block preview %}{% if status == 'success' %}{{ label }} has completed{% else %}{{ label }} has failed{% endif %}{% endblock %}
+
+{% block eyebrow %}{% if taskName %}Scheduled task{% else %}Job report{% endif %}{% endblock %}
+
+{% block body %}
+{{ elements.badge(status) }}
+<h1>{{ label }}</h1>
+<table class="details" width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+{% if taskName %}{{ elements.detail('Task', taskName) }}{% endif %}
+{% if surveyName %}{{ elements.detail('Survey', surveyName) }}{% endif %}
+{% if startedAt %}{{ elements.detail('Started', startedAt) }}{% endif %}
+{% if duration %}{{ elements.detail('Duration', duration) }}{% endif %}
+{% if jobId %}{{ elements.detail('Job ID', jobId) }}{% endif %}
+</table>
+{% if error %}{{ elements.note('Failure reason', error | truncate(1000), 'error') }}{% endif %}
+{{ elements.button(action.url, action.text) }}
+{% endblock %}
+
+{% block footer %}
+<p>
+{% if audience == 'user' %}You received this email because you started this job.
+{% elif audience == 'survey-support' %}You received this email because you provide support for this survey.
+{% else %}You received this email because you have the system support permission.
+{% endif %}
+{% if audience == 'survey-support' %}If you have an account, you{% else %}You{% endif %} can turn these emails off in your <a href="{{ profileUrl }}">profile</a>.
+</p>
+{% endblock %}

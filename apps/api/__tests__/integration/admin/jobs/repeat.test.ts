@@ -1,3 +1,5 @@
+import request from 'supertest';
+
 import { mocker, suite } from '@intake24/api-tests/integration/helpers';
 import { Job } from '@intake24/db';
 
@@ -48,6 +50,15 @@ export default () => {
 
     it('should return 200 and data', async () => {
       await suite.sharedTests.assertAcknowledged('post', url, { result: true });
+    });
+
+    it('should assign the new job to the user who repeated it', async () => {
+      const { body } = await request(suite.app)
+        .post(url)
+        .set('Accept', 'application/json')
+        .set('Authorization', suite.bearer.user);
+
+      expect(body.userId).toBe(suite.data.system.user.id);
     });
   });
 };

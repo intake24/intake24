@@ -1,36 +1,24 @@
 {% import "mail/layouts/elements.njk" as elements %}
 
 {% extends "mail/layouts/layout.njk" %}
-{% block preview %}
-Help with recall request
-{% endblock %}
+{% block preview %}{{ username }} asked for help with their recall in {{ surveyName }}{% endblock %}
+
+{% block eyebrow %}Help request{% endblock %}
 
 {% block body %}
+<h1>Help with recall requested</h1>
 <p>Hello,</p>
-<p>Someone has requested your help with recall, please see details below.</p>
+<p>Someone has requested your help with a recall. Please see the details below.</p>
+<table class="details" width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+{{ elements.detail('Study', surveyName) }}
+{{ elements.detail('Username', username) }}
+{% if name %}{{ elements.detail('Name', name) }}{% endif %}
+{% if email %}{{ elements.detail('Email', email) }}{% endif %}
+{% if phone %}{{ elements.detail('Phone', phone) }}{% endif %}
+</table>
+{% if message %}{{ elements.note('Message', message) }}{% endif %}
 <p>
-  <strong>Study:</strong> {{ surveyName }}<br>
-  <strong>Username:</strong> {{ username }}
-</p>
-<p>
-  {% if name %}
-  <strong>Name:</strong> {{ name }}<br>
-  {% endif %}
-  {% if email %}
-  <strong>Email:</strong> {{ email }}<br>
-  {% endif %}
-  {% if phone %}
-  <strong>Phone:</strong> {{ phone }}
-  {% endif %}
-</p>
-{% if message %}
-<p>
-  <strong>Message:</strong><br>
-  {{ message }}
-</p>
-{% endif %}
-<p>
-Kind regards,<br />
+Kind regards,<br>
 {{ app.name }} Team
 </p>
 {% endblock %}

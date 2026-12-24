@@ -1,43 +1,35 @@
-{% macro button(url, text, color='primary', align='center') %}
-<table class="action" align="{{ align }}" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+{% macro button(url, text) %}
+<table class="action" cellpadding="0" cellspacing="0" border="0" role="presentation">
 <tr>
-<td align="{{ align }}">
-<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
-<tr>
-<td align="{{ align }}">
-<table border="0" cellpadding="0" cellspacing="0" role="presentation">
-<tr>
-<td>
-<a href="{{ url }}" class="button button-{{ color }}" target="_blank" rel="noopener noreferrer">{{ text }}</a>
-</td>
-</tr>
-</table>
-</td>
-</tr>
-</table>
+<td class="button-cell" align="center" bgcolor="#c2410c">
+<a href="{{ url }}" class="button" target="_blank" rel="noopener noreferrer">{{ text }}</a>
 </td>
 </tr>
 </table>
 {% endmacro %}
 
-{% macro panel(text) %}
-<table class="panel" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<tr>
-<td class="panel-content">
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<tr>
-<td class="panel-item">
-{{ text }}
-</td>
-</tr>
-</table>
-</td>
-</tr>
-</table>
+{% macro badge(status) %}
+{% if status == 'success' %}
+<p><span class="badge badge-success">&#10003; Completed</span></p>
+{% else %}
+<p><span class="badge badge-error">&#10005; Failed</span></p>
+{% endif %}
 {% endmacro %}
 
-{% macro table(text) %}
-<div class="table">
-{{ text }}
-</div>
+{% macro detail(label, value) %}
+<tr>
+<td class="detail-label" width="110" valign="top">{{ label }}</td>
+<td class="detail-value" valign="top">{{ value }}</td>
+</tr>
+{% endmacro %}
+
+{% macro note(title, text, type='default') %}
+<table class="note" width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+<tr>
+<td class="note-cell note-{{ type }}" bgcolor="{{ '#fef2f2' if type == 'error' else '#f8fafc' }}">
+<div class="note-title">{{ title }}</div>
+<div class="note-text">{{ text }}</div>
+</td>
+</tr>
+</table>
 {% endmacro %}

@@ -5,6 +5,7 @@ import type { SubscriptionType } from '@intake24/common/types';
 
 import * as webPush from 'web-push';
 
+import { isPushServiceUrl } from '@intake24/common/types';
 import { UserSubscription } from '@intake24/db';
 
 export type SubscriptionInput = {
@@ -18,6 +19,10 @@ export type PushPayload<T = any> = {
   url?: string;
   data?: T;
 };
+
+// 403 = created with another VAPID key, 404 / 410 = expired or unsubscribed.
+// A browser that is still subscribed saves its subscription again on the next admin app load.
+const staleStatusCodes = [403, 404, 410];
 
 export default class Pusher {
   private readonly servicesConfig;
@@ -67,20 +72,30 @@ export default class Pusher {
     const results: SendResult[] = [];
 
     for (const subscription of subscriptions) {
+      if (!isPushServiceUrl(subscription.subscription.endpoint)) {
+        this.logger.warn(`Subscription ${subscription.id} removed: unknown push service.`);
+        await subscription.destroy();
+        continue;
+      }
+
       try {
         const result = await this.$webPush.sendNotification(
           subscription.subscription,
           JSON.stringify(payload),
-          options,
+          { timeout: 10_000, ...options },
         );
         results.push(result);
       }
       catch (err) {
-        if (err instanceof webPush.WebPushError && err.statusCode === 410) {
-          subscription.destroy().catch((dbErr) => {
-            const { message, name, stack } = dbErr;
-            this.logger.error(`${name}: ${message}`, { stack });
-          });
+        if (err instanceof webPush.WebPushError) {
+          const { statusCode, body } = err;
+          if (staleStatusCodes.includes(statusCode)) {
+            this.logger.info(`Subscription ${subscription.id} removed: push service returned ${statusCode}.`, { body });
+            await subscription.destroy();
+          }
+          else {
+            this.logger.error(`Subscription ${subscription.id} failed: push service returned ${statusCode}.`, { body });
+          }
           continue;
         }
 

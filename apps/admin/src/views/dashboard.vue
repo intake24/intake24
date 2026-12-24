@@ -67,7 +67,6 @@
             </div>
           </div>
         </v-alert>
-        <web-push />
       </div>
     </div>
   </simple-layout>
@@ -78,7 +77,6 @@ import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 
 import { SimpleLayout } from '@intake24/admin/components/layouts';
-import { WebPush } from '@intake24/admin/components/web-push';
 
 import { useUser } from '../stores';
 

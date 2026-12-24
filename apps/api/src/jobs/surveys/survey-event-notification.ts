@@ -3,18 +3,28 @@ import type { Job } from 'bullmq';
 import type { IoC } from '@intake24/api/ioc';
 import type { WebhookNotification } from '@intake24/common/types';
 
-import axios from 'axios';
+import { createHash } from 'node:crypto';
+
+import ky, { HTTPError } from 'ky';
+import { uniqBy } from 'lodash-es';
 
 import { NotFoundError } from '@intake24/api/http/errors';
 import { submissionScope, Survey, SurveySubmission } from '@intake24/db';
 
 import NotificationJob from '../notification-job';
 
+// Job params are visible to people who may not see the survey settings, and the URL may hold a secret
+const hashUrl = (url: string) => createHash('sha256').update(url).digest('hex');
+
 export default class SurveyEventNotification extends NotificationJob<'SurveyEventNotification'> {
   readonly name = 'SurveyEventNotification';
 
-  constructor({ appConfig, jwtService, logger }: Pick<IoC, 'appConfig' | 'jwtService' | 'logger'>) {
+  private readonly scheduler;
+
+  constructor({ appConfig, jwtService, logger, scheduler }: Pick<IoC, 'appConfig' | 'jwtService' | 'logger' | 'scheduler'>) {
     super({ appConfig, jwtService, logger });
+
+    this.scheduler = scheduler;
   }
 
   public async run(job: Job) {
@@ -47,7 +57,8 @@ export default class SurveyEventNotification extends NotificationJob<'SurveyEven
   }
 
   private async dispatchNotifications() {
-    const { surveyId, type } = this.params;
+    const { webhookHash, ...event } = this.params;
+    const { surveyId, type } = event;
 
     const survey = await Survey.findByPk(surveyId, {
       attributes: ['id', 'notifications', 'genUserKey'],
@@ -56,28 +67,55 @@ export default class SurveyEventNotification extends NotificationJob<'SurveyEven
       throw new NotFoundError('Survey not found');
 
     const { notifications, genUserKey } = survey;
-    const webhooks = notifications.filter(
-      (n): n is WebhookNotification => n.type === type && n.channel === 'webhook',
+    const webhooks = uniqBy(
+      notifications.filter(
+        (n): n is WebhookNotification => n.type === type && n.channel === 'webhook' && (!webhookHash || hashUrl(n.url) === webhookHash),
+      ),
+      'url',
     );
     if (!webhooks.length) {
       this.logger.warn(`Event '${type}' notification not set for survey ${surveyId}`);
       return;
     }
 
-    const [data, ...headers] = await Promise.all([
+    // Separate jobs, so that retrying a failed webhook does not call the others again
+    if (webhooks.length > 1) {
+      await Promise.all(webhooks.map(webhook => this.scheduler.jobs.addJob({
+        type: 'SurveyEventNotification',
+        userId: this.userId,
+        params: {
+          ...event,
+          webhookHash: hashUrl(webhook.url),
+        },
+      })));
+      return;
+    }
+
+    const [webhook] = webhooks;
+    const [data, headers] = await Promise.all([
       this.getEventPayload(),
-      ...webhooks.map(n =>
-        this.getSignatureHeaders(
-          n.url,
-          genUserKey
-            ? { payload: this.params, secret: genUserKey }
-            : undefined,
-        ),
+      this.getSignatureHeaders(
+        webhook.url,
+        genUserKey
+          ? { payload: event, secret: genUserKey }
+          : undefined,
       ),
     ]);
 
-    await Promise.all(
-      webhooks.map((n, i) => axios.post(n.url, { ...this.params, data }, { headers: headers[i], timeout: 15000 })),
-    );
+    await this.callWebhook(webhook.url, { ...event, data }, headers);
+  }
+
+  private async callWebhook(url: string, json: object, headers: Record<string, string>) {
+    try {
+      await ky.post(url, { json, headers, timeout: 5000 });
+    }
+    catch (error) {
+      // ky messages contain the full URL, which may hold a secret, and job errors are emailed
+      const reason = error instanceof HTTPError
+        ? `status ${error.response.status}`
+        : (error as Error).name;
+
+      throw new Error(`Webhook request to ${new URL(url).host} failed: ${reason}`);
+    }
   }
 }

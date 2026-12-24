@@ -8,6 +8,8 @@ export const respondentSuffix = '/respondent';
 
 export const globalSupport = 'globalsupport';
 
+export const systemSupport = 'system-support';
+
 export function surveyRespondent(surveySlug: string): string {
   return `${surveySlug.toLowerCase()}${respondentSuffix}`;
 }

@@ -1,107 +1,64 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml">
+<!DOCTYPE html>
+<html lang="en" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
-<title>{{ title | default(app.name) }}</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-{% set themeCSS %}
-    {% include "mail/layouts/theme.css" %}
-{% endset %}
-<style type="text/css">
-    {{ themeCSS | inlineCSS | safe }}
-</style>
+<title>{{ title | default(app.name) }}</title>
+<!--[if mso]>
+<xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
+<style>td, div, p, a, h1, span { font-family: 'Segoe UI', Arial, sans-serif !important; }</style>
+<![endif]-->
 <style>
-@media only screen and (max-width: 600px) {
-.header {
-width: 100% !important;
-}
-
-.inner-header {
-width: 100% !important;
-}
-
-.inner-body {
-width: 100% !important;
-}
-
-.footer {
-width: 100% !important;
-}
-}
-
-@media only screen and (max-width: 500px) {
-.button {
-width: 100% !important;
-}
-}
+{% include "mail/layouts/theme.css" %}
 </style>
 </head>
-<div class="preview">
-{% block preview %}
-{% endblock %}
-</div>
 <body>
-<table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-    <tr>
-        <td align="center">
-            <table class="content" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                    <td class="header">
-                        <table class="inner-header" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation">
-                            <tr>
-                                <td class="content-cell">
-                                    <img src="{{ asset('logo-white.png') }}" alt="{{ app.name }}"></img>
-                                    {% if app.poweredBy %}
-                                        <div class="subheader">{{ app.poweredBy }}</div>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            <tr>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td class="body" width="100%" cellpadding="0" cellspacing="0" style="border: hidden !important;">
-                        <table class="inner-body" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation">
-                            <tr>
-                                <td class="content-cell">
-                                {% block body %}
-                                {% endblock %}
-                                    <table class="subcopy" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                                        <tr>
-                                            <td>
-                                            {% block subcopy %}
-                                            <p>This is an automatically generated email - please do not reply to it.
-                                            {% if app.replyTo %}
-                                            If you have any queries please email <a href="mailto:{{ app.replyTo }}" target="_blank" rel="noreferrer">{{ app.replyTo }}</a>.
-                                            {% endif %}
-                                            </p>
-                                            {% endblock %}
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <table class="footer" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation">
-                            <tr>
-                                <td class="content-cell" align="center">
-                                © {{ app.year }} {{ app.fullName }}{% if app.poweredBy %} ({{ app.poweredBy }}){% endif %}. All rights reserved.
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-            </table>
-        </td>
-    </tr>
+<div class="preview">{% block preview %}{% endblock %}{% for i in range(0, 60) %}&#847;&zwnj;&nbsp;{% endfor %}</div>
+<table class="wrapper" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" role="presentation">
+<tr>
+<td class="outer" align="center">
+<!--[if mso]><table width="600" align="center" cellpadding="0" cellspacing="0" border="0" role="presentation"><tr><td><![endif]-->
+<div class="container">
+<table class="card" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" role="presentation">
+<tr>
+<td class="accent" height="4" bgcolor="#ee672d">&nbsp;</td>
+</tr>
+<tr>
+<td class="header">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+<tr>
+<td valign="middle">
+<img class="logo" src="{{ asset('logo-primary.png') }}" width="156" height="36" alt="{{ app.name }}">
+{% if app.poweredBy %}<div class="powered-by">{{ app.poweredBy }}</div>{% endif %}
+</td>
+<td class="eyebrow" align="right" valign="middle">{% block eyebrow %}{% endblock %}</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td class="content">
+{% block body %}{% endblock %}
+</td>
+</tr>
+</table>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+<tr>
+<td class="footer" align="center">
+{% block footer %}{% endblock %}
+<p>This is an automatically generated email{% if app.replyTo %}. If you have any queries, please email <a href="mailto:{{ app.replyTo }}">{{ app.replyTo }}</a>.{% else %} - please do not reply to it.{% endif %}</p>
+<p>&copy; {{ app.year }} {{ app.fullName }}{% if app.poweredBy %} ({{ app.poweredBy }}){% endif %}. All rights reserved.</p>
+</td>
+</tr>
+</table>
+</div>
+<!--[if mso]></td></tr></table><![endif]-->
+</td>
+</tr>
 </table>
 </body>
 </html>

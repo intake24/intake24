@@ -134,6 +134,17 @@ export default () => {
       await suite.sharedTests.assertInvalidInput('post', url, fields, { input: invalidInput, log: true });
     });
 
+    it('should return 400 for webhook url with credentials', async () => {
+      await suite.sharedTests.assertInvalidInput('post', url, ['notifications.0.url'], {
+        input: {
+          ...input,
+          notifications: [
+            { type: 'survey.session.started', channel: 'webhook', url: 'https://user:pass@example.com' },
+          ],
+        },
+      });
+    });
+
     it('should return 201 and new resource', async () => {
       const { status, body } = await request(suite.app)
         .post(url)

@@ -11,6 +11,7 @@ export const adminUserProfile = z.object({
     email: normalizedEmail,
     phone: z.string().nullable(),
     mfa: z.boolean(),
+    emailNotifications: z.boolean(),
     identities: userIdentityAttributes.pick({
       id: true,
       issuer: true,
@@ -29,5 +30,6 @@ export const updateUserProfile = z.object({
   phone: z.string().max(32).nullish().refine(value => !value || parsePhoneNumber(value).valid, {
     message: 'Invalid phone number',
   }),
+  emailNotifications: z.boolean().optional(),
 });
 export type UpdateUserProfile = z.infer<typeof updateUserProfile>;
