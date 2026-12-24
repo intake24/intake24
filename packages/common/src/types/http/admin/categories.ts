@@ -1,27 +1,28 @@
 import type { Pagination } from '../generic';
-import type { InheritableAttributes } from './attributes';
-import type { PortionSizeMethod, PortionSizeParameter } from '@intake24/common/surveys/portion-size';
+import type { PortionSizeParameter } from '@intake24/common/surveys/portion-size';
 
 import { z } from 'zod';
 
-import { portionSizeParameters } from '@intake24/common/surveys/portion-size';
+import { portionSizeMethod, portionSizeParameters } from '@intake24/common/surveys/portion-size';
 
 import { inheritableAttributes } from './attributes';
 import { categoryPortionSizeMethodAttributes, portionSizeMethodAttributes } from './portion-size-methods';
 
-export type CreateCategoryRequest = {
-  code: string;
-  englishName: string;
-  name: string;
-  hidden: boolean;
-  tags?: string[];
-  version?: string;
-  attributes: InheritableAttributes;
-  parentCategories?: string[];
-  portionSizeMethods: PortionSizeMethod[];
-};
+export const createCategoryRequest = z.object({
+  code: z.string().min(1).max(64),
+  englishName: z.string().min(1).max(256),
+  name: z.string().min(1).max(256),
+  hidden: z.boolean(),
+  tags: z.string().array().optional(),
+  version: z.uuid().optional(),
+  attributes: inheritableAttributes,
+  parentCategories: z.string().array().optional(),
+  portionSizeMethods: portionSizeMethod.array(),
+});
+export type CreateCategoryRequest = z.infer<typeof createCategoryRequest>;
 
-export type UpdateCategoryRequest = Omit<CreateCategoryRequest, 'code' | 'version'>;
+export const updateCategoryRequest = createCategoryRequest.omit({ code: true, version: true });
+export type UpdateCategoryRequest = z.infer<typeof updateCategoryRequest>;
 
 export const categoryAttributes = z.object({
   id: z.string(),
@@ -115,11 +116,12 @@ export type CategoryListEntry = z.infer<typeof categoryListEntry>;
 
 export type CategoriesResponse = Pagination<CategoryListEntry>;
 
-export type SimpleCategoryEntry = {
-  id: string;
-  code: string;
-  localeId: string;
-  version: string;
-  name: string;
-  portionSizeMethods: PortionSizeMethod[];
-};
+export const simpleCategoryEntry = z.object({
+  id: z.string(),
+  code: z.string(),
+  localeId: z.string(),
+  version: z.string(),
+  name: z.string(),
+  portionSizeMethods: portionSizeMethod.array(),
+});
+export type SimpleCategoryEntry = z.infer<typeof simpleCategoryEntry>;

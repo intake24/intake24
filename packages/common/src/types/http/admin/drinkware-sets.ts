@@ -88,6 +88,31 @@ export const drinkwareScaleV2Entry = drinkwareScaleV2Attributes.pick({
 });
 export type DrinkwareScaleV2Entry = z.infer<typeof drinkwareScaleV2Entry>;
 
+const numberPairs = z.coerce.number().array().refine(val => val.length % 2 === 0);
+
+export const drinkScaleStoreQuery = z.object({
+  updateOnConflict: z.stringbool().default(false),
+});
+export type DrinkScaleStoreQuery = z.output<typeof drinkScaleStoreQuery>;
+
+export const createDrinkwareScaleV1Request = z.object({
+  label: localeTranslation,
+  width: z.coerce.number().int(),
+  height: z.coerce.number().int(),
+  emptyLevel: z.coerce.number().int(),
+  fullLevel: z.coerce.number().int(),
+  volumeSamples: numberPairs,
+});
+export type CreateDrinkwareScaleV1Request = z.infer<typeof createDrinkwareScaleV1Request>;
+
+export const createDrinkwareScaleV2Request = z.object({
+  label: localeTranslation,
+  outlineCoordinates: numberPairs,
+  volumeSamples: numberPairs,
+  volumeMethod: z.enum(drinkwareScaleVolumeMethod),
+});
+export type CreateDrinkwareScaleV2Request = z.infer<typeof createDrinkwareScaleV2Request>;
+
 export const updateDrinkwareScaleInput = drinkwareScaleV2Entry.pick({
   choiceId: true,
   label: true,

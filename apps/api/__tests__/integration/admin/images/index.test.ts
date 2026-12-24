@@ -6,6 +6,7 @@ import { suite } from '@intake24/api-tests/integration/helpers';
 
 import asServedImages from './as-served-images/index.test';
 import asServed from './as-served/index.test';
+import drinkScales from './drink-scales/index.test';
 import drinkwareSets from './drinkware-sets/index.test';
 import guideImages from './guide-images/index.test';
 import imageMaps from './image-maps/index.test';
@@ -53,6 +54,29 @@ export default () => {
   describe('get /api/admin/images/drinkware-sets/:drinkwareSetId', drinkwareSets.read);
   // describe('PUT /api/admin/images/drinkware-sets/:drinkwareSetId', drinkwareSets.update);
   // describe('DELETE /api/admin/images/guide-images/:drinkwareSetId', drinkwareSets.destroy);
+
+  // Drink scales
+  describe('drink scales', () => {
+    beforeAll(async () => {
+      await request(suite.app)
+        .post('/api/admin/images/drinkware-sets')
+        .set('Accept', 'application/json')
+        .set('Authorization', suite.bearer.superuser)
+        .send({
+          id: 'drinkwareSetForScales',
+          description: 'drinkwareSetForScales',
+          label: { en: 'drinkwareSetForScales' },
+          imageMapId: 'imageMapForDrinkwareSet',
+        });
+    });
+
+    describe('post /api/admin/images/drinkware-sets/:drinkwareSetId/scales/:choiceId/v2', drinkScales.storeV2);
+    describe('post /api/admin/images/drinkware-sets/:drinkwareSetId/scales/:choiceId/v1', drinkScales.storeV1);
+    describe('get /api/admin/images/drinkware-sets/:drinkwareSetId/scales', drinkScales.browse);
+    describe('get /api/admin/images/drinkware-sets/:drinkwareSetId/scales/:choiceId', drinkScales.read);
+    describe('delete /api/admin/images/drinkware-sets/:drinkwareSetId/scales/:choiceId', drinkScales.destroy);
+    describe('delete /api/admin/images/drinkware-sets/:drinkwareSetId/scales', drinkScales.destroyAll);
+  });
 
   // Guided images
   describe('get /api/admin/images/guide-images', guideImages.browse);

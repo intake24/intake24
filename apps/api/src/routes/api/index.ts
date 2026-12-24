@@ -7,8 +7,6 @@ import { genericRateLimit } from '@intake24/api/http/rate-limit';
 import { registerRouters } from '@intake24/api/http/routers';
 import ioc from '@intake24/api/ioc';
 
-import admin from './admin';
-
 export default () => {
   const router = Router();
 
@@ -18,9 +16,6 @@ export default () => {
   router.use(genericRateLimit(rateLimiter.bucket, { secret, issuer }));
 
   registerRouters(router);
-
-  // Admin
-  router.use('/admin', admin());
 
   router.all('{*rest}', (req: Request, res: Response): void => {
     res.status(404).json('Invalid route');

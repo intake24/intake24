@@ -11,29 +11,37 @@ import type { FoodsDB } from '@intake24/db';
 
 import { randomUUID } from 'node:crypto';
 
-import { ApplicationError, ConflictError, NotFoundError } from '@intake24/api/http/errors';
+import { ConflictError, NotFoundError, ValidationError } from '@intake24/api/http/errors';
 import { toSimpleName } from '@intake24/api/util';
 
 function localCategoriesService({ kyselyDb }: Pick<IoC, 'kyselyDb'>) {
-  async function updateParentCategories(categoryId: string, parentCategoryIds: string[], transaction: Kysely<FoodsDB>) {
+  async function updateParentCategories(categoryId: string, localeId: string, parentCategoryCodes: string[], transaction: Kysely<FoodsDB>) {
     await transaction
       .deleteFrom('categoriesCategories')
       .where('subCategoryId', '=', categoryId)
       .execute();
 
-    if (parentCategoryIds.length) {
-      const catCatRecords = parentCategoryIds.map(parentId => ({ categoryId: parentId, subCategoryId: categoryId }));
+    if (!parentCategoryCodes.length)
+      return;
 
-      try {
-        await transaction.insertInto('categoriesCategories').values(catCatRecords).execute();
-      }
-      catch (e: any) {
-        if (e.code === '23503')
-          throw new ApplicationError(e.detail);
+    const parents = await transaction
+      .selectFrom('categories')
+      .select(['id', 'code'])
+      .where('localeId', '=', localeId)
+      .where('code', 'in', parentCategoryCodes)
+      .execute();
 
-        throw e;
-      }
+    if (parents.length !== new Set(parentCategoryCodes).size) {
+      throw ValidationError.from({
+        path: 'parentCategories',
+        i18n: { type: 'exists._' },
+      });
     }
+
+    await transaction
+      .insertInto('categoriesCategories')
+      .values(parents.map(({ id }) => ({ categoryId: id, subCategoryId: categoryId })))
+      .execute();
   }
 
   async function updatePortionSizeMethods(categoryId: string, methods: PortionSizeMethod[], transaction: Kysely<FoodsDB>): Promise<void> {
@@ -81,7 +89,7 @@ function localCategoriesService({ kyselyDb }: Pick<IoC, 'kyselyDb'>) {
         await updatePortionSizeMethods(categoryId, request.portionSizeMethods, t);
 
         if (request.parentCategories)
-          await updateParentCategories(categoryId, request.parentCategories, t);
+          await updateParentCategories(categoryId, localeId, request.parentCategories, t);
 
         await t
           .insertInto('categoryAttributes')
@@ -132,7 +140,7 @@ function localCategoriesService({ kyselyDb }: Pick<IoC, 'kyselyDb'>) {
       await updatePortionSizeMethods(result.id, request.portionSizeMethods, t);
 
       if (request.parentCategories)
-        await updateParentCategories(result.id, request.parentCategories, t);
+        await updateParentCategories(result.id, localeId, request.parentCategories, t);
 
       if (
         request.attributes.sameAsBeforeOption
@@ -174,9 +182,10 @@ function localCategoriesService({ kyselyDb }: Pick<IoC, 'kyselyDb'>) {
 
       const parentCategoryRows = await t
         .selectFrom('categoriesCategories')
-        .select('categoryId')
-        .where('subCategoryId', '=', categoryCode)
-        .orderBy('categoryId', 'asc')
+        .innerJoin('categories', 'categories.id', 'categoriesCategories.categoryId')
+        .select('categories.code')
+        .where('categoriesCategories.subCategoryId', '=', categoryRow.id)
+        .orderBy('categories.code', 'asc')
         .execute();
 
       const portionSizeRows = await t
@@ -207,7 +216,7 @@ function localCategoriesService({ kyselyDb }: Pick<IoC, 'kyselyDb'>) {
         code: categoryRow.code,
         version: categoryRow.version,
         name: categoryRow.name,
-        parentCategories: parentCategoryRows.map(r => r.categoryId),
+        parentCategories: parentCategoryRows.map(r => r.code),
         portionSizeMethods,
       };
     });

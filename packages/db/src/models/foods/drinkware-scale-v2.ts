@@ -44,12 +44,14 @@ export default class DrinkwareScaleV2 extends BaseModel<
   @Column({
     allowNull: false,
     type: DataType.STRING(32),
+    unique: 'drinkware_set_choice_unique',
   })
   declare drinkwareSetId: string;
 
   @Column({
     allowNull: false,
     type: DataType.BIGINT,
+    unique: 'drinkware_set_choice_unique',
   })
   declare choiceId: string;
 

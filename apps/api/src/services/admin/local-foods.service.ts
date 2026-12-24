@@ -10,10 +10,11 @@ import type { AssociatedFood as HttpAssociatedFood } from '@intake24/common/type
 
 import { randomUUID } from 'node:crypto';
 
-import { ConflictError, NotFoundError } from '@intake24/api/http/errors';
+import { ConflictError, NotFoundError, ValidationError } from '@intake24/api/http/errors';
 import { toSimpleName } from '@intake24/api/util';
 import {
   AssociatedFood,
+  Category,
   Food,
   FoodAttribute,
   FoodNutrient,
@@ -138,6 +139,28 @@ function localFoodsService({ db }: Pick<IoC, 'db'>) {
     await FoodNutrient.bulkCreate(creationAttributes, { transaction });
   }
 
+  async function updateParentCategoriesImpl(
+    food: Food,
+    localeId: string,
+    parentCategoryCodes: string[],
+    transaction: Transaction,
+  ) {
+    const parents = await Category.findAll({
+      attributes: ['id'],
+      where: { localeId, code: parentCategoryCodes },
+      transaction,
+    });
+
+    if (parents.length !== new Set(parentCategoryCodes).size) {
+      throw ValidationError.from({
+        path: 'parentCategories',
+        i18n: { type: 'exists._' },
+      });
+    }
+
+    await food.$set('parentCategories', parents, { transaction });
+  }
+
   async function createImpl(
     localeId: string,
     request: CreateFoodRequest,
@@ -199,7 +222,7 @@ function localFoodsService({ db }: Pick<IoC, 'db'>) {
       updateNutrientMappingImpl(instance.id, request.nutrientTableCodes, transaction),
       updateAssociatedFoodsImpl(instance.id, request.associatedFoods, transaction),
       request.parentCategories
-        ? instance.$set('parentCategories', request.parentCategories, { transaction })
+        ? updateParentCategoriesImpl(instance, localeId, request.parentCategories, transaction)
         : null,
     ].filter(Boolean));
 

@@ -543,6 +543,8 @@ function drinkwareSetService({
     updateOnConflict: boolean,
     transaction?: Kysely<FoodsDB>,
   ) => {
+    await checkSetId(drinkwareSetId, transaction);
+
     const processedImageId
       = typeof baseImageFile === 'string'
         ? baseImageFile
@@ -633,16 +635,18 @@ function drinkwareSetService({
     drinkwareSetId: string,
     choiceId: string,
     uploaderId: string,
-    baseImageFile: Express.Multer.File,
-    overlayImageFile: Express.Multer.File,
+    baseImageFile: ImageMulterFile,
+    overlayImageFile: ImageMulterFile,
     label: LocaleTranslation,
-    width: string,
-    height: string,
-    fullLevel: string,
-    emptyLevel: string,
-    volumeSamples: { fill: number; volume: number }[],
+    width: number,
+    height: number,
+    fullLevel: number,
+    emptyLevel: number,
+    volumeSamples: number[],
     update: boolean,
   ) => {
+    await checkSetId(drinkwareSetId);
+
     // Hacky but an easy way to handle legacy unprocessed drink scale images
 
     const baseImage = await sourceImageService.uploadSourceImage(
@@ -679,19 +683,20 @@ function drinkwareSetService({
             label,
             choiceId,
             drinkwareSetId,
-            width: Number.parseInt(width),
-            height: Number.parseInt(height),
-            emptyLevel: Number.parseInt(emptyLevel),
-            fullLevel: Number.parseInt(fullLevel),
+            width,
+            height,
+            emptyLevel,
+            fullLevel,
             baseImageUrl: baseImage.path,
             overlayImageUrl: overlayImage.path,
           })
           .returning('id')
           .executeTakeFirstOrThrow();
 
-        const volumeSamplesRows = volumeSamples.map(sample => ({
+        const volumeSamplesRows = Array.from({ length: volumeSamples.length / 2 }, (_, i) => ({
           drinkwareScaleId: id,
-          ...sample,
+          fill: volumeSamples[i * 2],
+          volume: volumeSamples[i * 2 + 1],
         }));
 
         await tx.insertInto('drinkwareVolumeSamples').values(volumeSamplesRows).execute();

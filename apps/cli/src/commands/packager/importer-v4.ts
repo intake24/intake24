@@ -462,7 +462,7 @@ export class ImporterV4 {
               PkgConstants.IMAGE_DIRECTORY_NAME,
               scale.overlayImagePath,
             ),
-            scale.label,
+            { en: scale.label },
             scale.volumeSamples,
           );
         case 2:

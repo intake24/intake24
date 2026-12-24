@@ -4,12 +4,6 @@ import type { GlobalACLService } from '../services/core/auth/global-acl.service'
 import type { AppMetricsService } from '../services/metrics.service';
 import type { Config } from '@intake24/api/config';
 import type { FoodIndex } from '@intake24/api/food-index';
-import type {
-  // Admin
-  AdminLocalCategoriesController,
-  AdminLocalFoodsController,
-  DrinkScaleController,
-} from '@intake24/api/http/controllers';
 import type { Jobs } from '@intake24/api/jobs';
 import type {
   ACLCache,
@@ -115,13 +109,6 @@ export interface IoC extends PackageWritersAndJobs {
 
   // Authenticated / scoped user vars
   // user: TokenPayload;
-
-  // Admin controllers
-  adminLocalFoodsController: AdminLocalFoodsController;
-  adminLocalCategoriesController: AdminLocalCategoriesController;
-
-  // Images
-  drinkScaleController: DrinkScaleController;
 
   // System services
   db: DatabasesInterface;

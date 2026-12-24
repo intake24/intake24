@@ -7,6 +7,8 @@ import type {
   UpdateCategoryRequest,
 } from '@intake24/common/types/http/admin';
 
+import { HttpStatusCode } from 'axios';
+
 import { parseCreateResponse } from './create-response';
 
 export class CategoriesApiV4 {
@@ -52,9 +54,8 @@ export class CategoriesApiV4 {
     await this.baseClient.put(
       `${CategoriesApiV4.adminApiPath}/local/${localeId}/${categoryCode}`,
       request,
-      {
-        version,
-      },
+      { version },
+      [HttpStatusCode.NoContent],
     );
   }
 }

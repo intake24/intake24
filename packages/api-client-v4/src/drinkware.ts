@@ -23,6 +23,18 @@ export interface DrinkwareScaleUpdate {
   volumeMethod: DrinkwareScaleVolumeMethod;
 }
 
+// Bracket keys are parsed back into nested objects/arrays by multer on the API side
+function appendLabel(formData: FormData, label: LocaleTranslation) {
+  for (const [locale, text] of Object.entries(label)) {
+    if (text !== null)
+      formData.append(`label[${locale}]`, text);
+  }
+}
+
+function appendNumbers(formData: FormData, name: string, values: number[]) {
+  values.forEach((value, index) => formData.append(`${name}[${index}]`, value));
+}
+
 export class DrinkwareApiV4 {
   private static readonly apiPath = '/api/admin/images/drinkware-sets';
 
@@ -80,28 +92,25 @@ export class DrinkwareApiV4 {
     fullLevel: number,
     baseImagePath: string,
     overlayImagePath: string,
-    label: string,
+    label: LocaleTranslation,
     volumeSamples: number[],
-    returning: boolean = false,
     updateOnConflict: boolean = false,
-  ): Promise<CreateResult<DrinkwareScaleEntry | undefined>> {
+  ): Promise<CreateResult<DrinkwareScaleEntry>> {
     const formData = new FormData();
 
-    const baseImageFile = await fileFromPathWithType(baseImagePath);
-    const overlayImageFile = await fileFromPathWithType(overlayImagePath);
-
-    formData.set('label', label);
+    appendLabel(formData, label);
     formData.set('width', width);
     formData.set('height', height);
     formData.set('emptyLevel', emptyLevel);
     formData.set('fullLevel', fullLevel);
-    formData.set('volumeSamples', JSON.stringify(volumeSamples));
-    formData.set('baseImage', baseImageFile);
-    formData.set('overlayImage', overlayImageFile);
+    appendNumbers(formData, 'volumeSamples', volumeSamples);
+    formData.set('baseImage', await fileFromPathWithType(baseImagePath));
+    formData.set('overlayImage', await fileFromPathWithType(overlayImagePath));
 
-    const response = await this.baseClient.postResponse<DrinkwareScaleEntry | undefined>(
-      `${DrinkwareApiV4.apiPath}/${drinkwareSetId}/scales/${choiceId}/v1?version=1&updateOnConflict=${updateOnConflict}&return=${returning}`,
+    const response = await this.baseClient.postResponse<DrinkwareScaleEntry>(
+      `${DrinkwareApiV4.apiPath}/${drinkwareSetId}/scales/${choiceId}/v1`,
       formData,
+      { updateOnConflict },
     );
 
     return parseCreateResponse(response, this.baseClient.logger);
@@ -114,24 +123,21 @@ export class DrinkwareApiV4 {
     label: LocaleTranslation,
     outlineCoordinates: number[],
     volumeSamples: number[],
-    volumeMethod: 'lookUpTable' | 'cylindrical',
-    returning: boolean = false,
+    volumeMethod: DrinkwareScaleVolumeMethod,
     updateOnConflict: boolean = false,
   ): Promise<CreateResult<DrinkwareScaleV2Entry>> {
     const formData = new FormData();
 
-    const file = await fileFromPathWithType(baseImagePath);
-
-    formData.set('version', 2);
-    formData.set('label', JSON.stringify(label));
-    formData.set('outlineCoordinates', JSON.stringify(outlineCoordinates));
-    formData.set('volumeSamples', JSON.stringify(volumeSamples));
+    appendLabel(formData, label);
+    appendNumbers(formData, 'outlineCoordinates', outlineCoordinates);
+    appendNumbers(formData, 'volumeSamples', volumeSamples);
     formData.set('volumeMethod', volumeMethod);
-    formData.set('image', file);
+    formData.set('image', await fileFromPathWithType(baseImagePath));
 
     const response = await this.baseClient.postResponse<DrinkwareScaleV2Entry>(
-      `${DrinkwareApiV4.apiPath}/${drinkwareSetId}/scales/${choiceId}/v2?updateOnConflict=${updateOnConflict}&return=${returning}`,
+      `${DrinkwareApiV4.apiPath}/${drinkwareSetId}/scales/${choiceId}/v2`,
       formData,
+      { updateOnConflict },
     );
 
     return parseCreateResponse(response, this.baseClient.logger);
@@ -139,8 +145,8 @@ export class DrinkwareApiV4 {
 
   public async getScales(
     drinkwareSetId: string,
-  ): Promise<DrinkwareScaleEntry | DrinkwareScaleV2Entry | null> {
-    return this.baseClient.getOptional<DrinkwareScaleEntry | DrinkwareScaleV2Entry>(
+  ): Promise<(DrinkwareScaleEntry | DrinkwareScaleV2Entry)[] | null> {
+    return this.baseClient.getOptional<(DrinkwareScaleEntry | DrinkwareScaleV2Entry)[]>(
       `${DrinkwareApiV4.apiPath}/${drinkwareSetId}/scales`,
     );
   }

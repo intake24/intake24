@@ -1,37 +1,46 @@
-import type { LocaleTranslations } from '../../common';
 import type { Pagination } from '../generic';
-import type { AssociatedFood } from './associated-food';
-import type { InheritableAttributes } from './attributes';
-import type { PortionSizeMethod, PortionSizeParameter } from '@intake24/common/surveys/portion-size';
+import type { PortionSizeParameter } from '@intake24/common/surveys/portion-size';
 
 import { z } from 'zod';
 
-import { portionSizeParameters } from '@intake24/common/surveys/portion-size';
+import { portionSizeMethod, portionSizeParameters } from '@intake24/common/surveys/portion-size';
 
 import { localeTranslations } from '../../common';
-import { associatedFoodAttributes, associatedFoodRequest } from './associated-food';
+import { associatedFood, associatedFoodAttributes, associatedFoodRequest } from './associated-food';
 import { inheritableAttributes } from './attributes';
 import { categoryAttributes } from './categories';
 import { nutrientTableRecordAttributes } from './nutrient-tables';
 import { foodPortionSizeMethodAttributes, portionSizeMethodAttributes } from './portion-size-methods';
 
-export type CreateFoodRequest = {
-  code: string;
-  englishName: string;
-  name: string;
-  altNames?: LocaleTranslations;
-  tags?: string[];
-  attributes: InheritableAttributes;
-  parentCategories?: string[];
-  nutrientTableCodes: Record<string, string>;
-  portionSizeMethods: PortionSizeMethod[];
-  associatedFoods: AssociatedFood[];
-};
+export const createFoodRequest = z.object({
+  code: z.string().min(1).max(64),
+  englishName: z.string().min(1).max(256),
+  name: z.string().min(1).max(256),
+  altNames: localeTranslations.optional(),
+  tags: z.string().array().optional(),
+  attributes: inheritableAttributes,
+  parentCategories: z.string().array().optional(),
+  nutrientTableCodes: z.record(z.string(), z.string()),
+  portionSizeMethods: portionSizeMethod.array(),
+  associatedFoods: associatedFood.array(),
+});
+export type CreateFoodRequest = z.infer<typeof createFoodRequest>;
 
-export type CreateFoodRequestOptions = {
-  update: boolean;
-  return: boolean;
-};
+export const createFoodRequestOptions = z.object({
+  update: z.stringbool().default(false),
+  return: z.stringbool().default(false),
+});
+export type CreateFoodRequestOptions = z.output<typeof createFoodRequestOptions>;
+
+export const localFoodEntry = z.object({
+  foodCode: z.string(),
+  localeId: z.string(),
+  id: z.string(),
+  version: z.string(),
+  name: z.string().nullable(),
+  portionSizeMethods: portionSizeMethod.array(),
+});
+export type LocalFoodEntry = z.infer<typeof localFoodEntry>;
 
 export const foodAttributes = z.object({
   id: z.string(),
