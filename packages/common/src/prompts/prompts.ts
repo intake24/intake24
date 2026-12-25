@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { barcodeScannerOptions } from '../barcodes';
 import { autoPortionSizeParameters } from '../surveys/portion-size';
 import { listOptionStringValue, localeOptionList, localeTranslation, sanitizedLocaleTranslation } from '../types/common';
-import { actionItem } from './action-item';
+import { actionItem, localeUpdateFoodSubsets } from './action-item';
 import { promptActions } from './actions';
 import { condition } from './conditions';
 import { externalSourceOptions } from './external-sources';
@@ -204,6 +204,7 @@ const checkboxListPrompt = z.object({
   ...baseCustomPrompt.shape,
   component: z.literal('checkbox-list-prompt'),
   options: localeOptionList({ valueSchema: listOptionStringValue, limit: 2048 }),
+  updateFoodActions: localeUpdateFoodSubsets.default({}),
   other: z.boolean(),
   validation: promptValidationWithLimits,
 });

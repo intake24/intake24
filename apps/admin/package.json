@@ -17,6 +17,7 @@
     "build-only": "vite build",
     "generate-pwa-assets": "pwa-assets-generator",
     "start": "node server/index.js",
+    "test:unit": "vitest",
     "typecheck": "vue-tsc --build"
   },
   "dependencies": {

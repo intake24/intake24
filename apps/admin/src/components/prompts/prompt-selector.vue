@@ -132,6 +132,7 @@
             <component
               :is="dialog.prompt.component"
               v-bind="dialog.prompt"
+              :section
               @update:options="updateOptions"
               @validate="validate"
             />
