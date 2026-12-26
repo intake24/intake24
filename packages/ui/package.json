@@ -26,7 +26,7 @@
     "@pinia/plugin-debounce": "^2.0.0",
     "@pixelverse/strichjs-sdk": "^1.19.0",
     "@vueuse/core": "^15.1.0",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "axios-retry": "^4.5.0",
     "dompurify": "^3.5.2",
     "echarts": "^6.1.0",
@@ -40,10 +40,10 @@
     "vue-dompurify-html": "^5.3.0",
     "vue-echarts": "^8.4.0",
     "vue-gtag": "^3.7.1",
-    "vue-i18n": "^11.5.3",
+    "vue-i18n": "^11.6.0",
     "vue-recaptcha": "^2.0.3",
-    "vue-router": "^5.7.6",
-    "vuetify": "^4.4.1"
+    "vue-router": "^5.7.7",
+    "vuetify": "^4.4.2"
   },
   "devDependencies": {
     "@types/lodash-es": "^4.17.12",
