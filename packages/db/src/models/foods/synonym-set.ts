@@ -46,7 +46,7 @@ export default class SynonymSet extends BaseModel<
   @BelongsTo(() => FoodsLocale, 'localeId')
   declare locale?: NonAttribute<FoodsLocale>;
 
-  @HasMany(() => FoodBuilder, 'id')
+  @HasMany(() => FoodBuilder, 'synonymSetId')
   declare foodBuilders?: NonAttribute<FoodBuilder>[];
 }
 

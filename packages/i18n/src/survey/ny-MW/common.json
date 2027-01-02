@@ -6,6 +6,9 @@
     "_": "Takulandilani ku Intake24",
     "subtitle": "Intake24 ndi chipangizo chopezeka kwa wina aliyense pamakina a kompyuta chomwe chimatolera ndongosolo la zakudya ndi zokumwa zomwe munthu amadya patsiku."
   },
+  "captcha": {
+    "failed": "Kutsimikiza zachitetezo sikunatheke. Chonde onani intaneti yanu, zimitsani zoletsa zilizonse pa webusayiti ino ndipo yesaninso."
+  },
   "login": {
     "_": "Lowani",
     "start": "Yambani",

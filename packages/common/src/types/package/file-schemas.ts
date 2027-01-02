@@ -7,7 +7,7 @@ import { pkgV2Food } from './foods';
 import { pkgV2GuideImage } from './guide-image';
 import { pkgV2ImageMap } from './image-map';
 import { pkgV2Locale } from './locale';
-import { pkgV2StandardUnit } from './standard-units';
+import { pkgV2StandardUnitList } from './standard-units';
 import { pkgV2SynonymSet } from './synonym-sets';
 
 export const pkgV2FoodsFileSchema = z.record(z.string(), z.array(pkgV2Food));
@@ -17,7 +17,7 @@ export const pkgV2ImageMapsFileSchema = z.array(pkgV2ImageMap);
 export const pkgV2GuideImagesFileSchema = z.array(pkgV2GuideImage);
 export const pkgV2DrinkwareSetsFileSchema = z.array(pkgV2DrinkwareSet);
 export const pkgV2LocalesFileSchema = z.array(pkgV2Locale);
-export const pkgV2StandardUnitsFileSchema = z.record(z.string(), z.array(pkgV2StandardUnit));
+export const pkgV2StandardUnitsFileSchema = z.record(z.string(), pkgV2StandardUnitList);
 export const pkgV2SynonymSetsFileSchema = z.record(z.string(), z.array(pkgV2SynonymSet));
 
 export type PkgV2FoodsFile = z.infer<typeof pkgV2FoodsFileSchema>;

@@ -75,15 +75,15 @@ function codeProvider() {
 
     hashes.splice(index, 1);
 
-    await (hashes.length
-      ? MFADevice.update({
+    const where = { id: deviceId, secret };
+    const affected = hashes.length
+      ? (await MFADevice.update({
           secret: JSON.stringify(hashes),
-        }, {
-          where: { id: deviceId },
-        })
-      : MFADevice.destroy({
-          where: { id: deviceId },
-        }));
+        }, { where }))[0]
+      : await MFADevice.destroy({ where });
+
+    if (!affected)
+      throw new Error('Invalid code');
   };
 
   return {

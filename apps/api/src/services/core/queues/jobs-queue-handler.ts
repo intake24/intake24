@@ -25,6 +25,18 @@ export type NotificationPayload = {
   message?: string;
 };
 
+const mailJobRetry: JobsOptions = {
+  attempts: 5,
+  backoff: { type: 'exponential', delay: 60_000 },
+};
+
+const jobRetries: Partial<Record<JobType, JobsOptions>> = {
+  SurveyFeedbackNotification: mailJobRetry,
+  SurveyHelpRequestNotification: mailJobRetry,
+  UserEmailVerificationNotification: mailJobRetry,
+  UserPasswordResetNotification: mailJobRetry,
+};
+
 function getErrorType(error: unknown): string | null {
   if (!error || typeof error !== 'object')
     return null;
@@ -148,6 +160,9 @@ export default class JobsQueueHandler extends QueueHandler<JobData> {
             stack,
           });
 
+          if (job && !job.finishedOn)
+            return;
+
           const dbId = job?.id?.replace('db-', '');
           if (!job || !dbId) {
             this.logger.error(`${this.name}: ${job?.name} | Missing queue job ID.`);
@@ -253,7 +268,11 @@ export default class JobsQueueHandler extends QueueHandler<JobData> {
   private async queueJob(job: DbJob, options: JobsOptions = {}) {
     const { id, type, params, userId } = job;
 
-    const bullJob = await this.queue.add(type, { type, params, userId }, { ...options, jobId: `db-${id}` });
+    const bullJob = await this.queue.add(type, { type, params, userId }, {
+      ...jobRetries[type],
+      ...options,
+      jobId: `db-${id}`,
+    });
 
     this.logger.debug(`Queue ${this.name}: Job ${id} | ${type} queued.`);
 
@@ -297,7 +316,9 @@ export default class JobsQueueHandler extends QueueHandler<JobData> {
       body.push(`Details: ${payload.message}`);
 
     const pushPayload: PushPayload = {
-      title: `${payload.status ? '✔️' : '❌'} ${payload.status.toUpperCase()}: Job has finished.`,
+      title: `${payload.status === 'success'
+        ? '✔️'
+        : '❌'} ${payload.status.toUpperCase()}: Job has finished.`,
       body: body.join(' '),
       url: `jobs/${payload.jobId}`,
     };

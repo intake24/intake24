@@ -5,6 +5,7 @@ import type { JobData } from '@intake24/common/types';
 
 import { Queue, Worker } from 'bullmq';
 
+import { jobParams } from '@intake24/common/types';
 import { Task } from '@intake24/db';
 
 import { QueueHandler } from './queue-handler';
@@ -76,12 +77,15 @@ export default class TasksQueueHandler extends QueueHandler<JobData> {
   }
 
   async processor(job: BullJob<JobData>) {
-    const { id, data: { type } } = job;
+    const { id, data: { type, params } } = job;
 
     if (!id) {
       this.logger.error(`Queue ${this.name}: Job ID missing.`);
       return;
     }
+
+    // Task params are stored as submitted; parsing per run applies schema transforms and keeps one stale task from blocking start-up
+    job.data.params = jobParams.shape[type].parse(params);
 
     const newJob = this.resolveDynamic(type);
     await newJob.run(job);

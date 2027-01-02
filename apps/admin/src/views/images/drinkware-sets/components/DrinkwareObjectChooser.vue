@@ -39,8 +39,7 @@ import { onMounted, ref, useTemplateRef } from 'vue';
 import { useDisplay } from 'vuetify';
 
 import ImagePlaceholder from '@intake24/admin/components/util/ImagePlaceholder.vue';
-
-import { useImageMap } from '../use-image-map';
+import { useImageMap } from '@intake24/ui';
 
 export type ImageMapObject = {
   id: string;

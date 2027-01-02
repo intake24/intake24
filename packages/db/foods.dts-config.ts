@@ -15,7 +15,6 @@ export default defineConfig({
     PortionSizeParameter: '@intake24/common/surveys#PortionSizeParameter',
     LocaleTranslation: '@intake24/common/types#LocaleTranslation',
     LocaleTranslations: '@intake24/common/types#LocaleTranslations',
-    RequiredLocaleTranslation: '@intake24/common/types#RequiredLocaleTranslation',
     Variant: '@intake24/common/theme#Variant',
   },
   overrides: {
@@ -48,8 +47,8 @@ export default defineConfig({
       'image_maps.label': 'LocaleTranslation | null',
       'recipe_foods_steps.description': 'LocaleTranslation',
       'recipe_foods_steps.name': 'LocaleTranslation',
-      'standard_units.estimate_in': 'RequiredLocaleTranslation',
-      'standard_units.how_many': 'RequiredLocaleTranslation',
+      'standard_units.estimate_in': 'LocaleTranslation',
+      'standard_units.how_many': 'LocaleTranslation',
     },
   },
 });

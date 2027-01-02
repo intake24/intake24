@@ -88,7 +88,7 @@ export function authentication() {
         path,
         secure,
         sameSite,
-      }).json();
+      });
 
       return { status: 200, body: undefined };
     },

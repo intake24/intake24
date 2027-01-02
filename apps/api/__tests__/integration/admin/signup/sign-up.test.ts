@@ -83,6 +83,18 @@ export default () => {
     expect(status).toBe(403);
   });
 
+  it('should return 403 for existing email when sign-ups disabled', async () => {
+    ioc.cradle.aclConfig.signup.enabled = false;
+
+    const email = 'test-user@example.com';
+    const { status } = await request(suite.app)
+      .post(url)
+      .set('Accept', 'application/json')
+      .send({ ...input, email, emailConfirm: email });
+
+    expect(status).toBe(403);
+  });
+
   describe('sign-ups enabled', () => {
     beforeAll(async () => {
       ioc.cradle.aclConfig.signup.enabled = true;

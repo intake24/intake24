@@ -59,7 +59,7 @@ import type { ImageMapResponse } from '@intake24/common/types/http';
 import PinchScrollZoom from '@coddicat/vue-pinch-scroll-zoom';
 import { defineComponent, ref, toRef, useTemplateRef } from 'vue';
 
-import { useImageMap } from './use-image-map';
+import { useImageMap } from '@intake24/ui';
 
 export default defineComponent({
   name: 'PinchZoomImageMapSelector',
@@ -97,7 +97,7 @@ export default defineComponent({
     const dialog = ref(false);
     const zoomer = useTemplateRef<InstanceType<typeof PinchScrollZoom>>('zoomer');
 
-    const { hoverIndex, label, objects } = useImageMap(props, toRef(props, 'width'));
+    const { hoverIndex, label, objects } = useImageMap(props, toRef(props, 'width'), () => props.labels.objects);
 
     const resetScale = () => {
       // @ts-expect-error - not exposed in types

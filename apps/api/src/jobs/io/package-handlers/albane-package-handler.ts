@@ -16,6 +16,7 @@ import { LocalisableError } from '@intake24/api/http/errors';
 import { unzipFile } from '../../../util/files';
 import { AlbaneLocaleBuilder } from '../import/albane/albane-locale-builder';
 import { getVerifiedOutputPath } from '../import/utils';
+import { CURRENT_PACKAGE_VERSION } from './package-meta';
 import { PackageValidationFileErrors } from './types';
 import { writeJsonFile } from './utils';
 import { getFileValidationErrorMessages, validateJsonFiles } from './validate-json-files';
@@ -67,7 +68,7 @@ export class AlbanePackageHandler implements PackageHandler {
     }
 
     // This *should* be guaranteed by the type system, but validation is not very expensive so we'll just do it anyway
-    const packageContents = await validateJsonFiles(convertedPath);
+    const packageContents = await validateJsonFiles(convertedPath, this.context.languageCodes);
 
     const targetLocales = new Set<string>();
 
@@ -208,7 +209,7 @@ export class AlbanePackageHandler implements PackageHandler {
 
     const writes = [
       writeJson('package.json', {
-        version: '2.0',
+        version: CURRENT_PACKAGE_VERSION,
         format: 'json',
       }),
       writeJson('locales.json', result.locales),

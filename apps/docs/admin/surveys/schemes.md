@@ -250,7 +250,7 @@ List of portion size fields based on collection portion size methods
 
 - `portion` - Stringified whole portion size object
 - `portionMethod` - Portion size method ID
-- `portionWeight` - Calculated portion weight (`servingWeight` - `leftoversWeight`)
+- `portionWeight` - Calculated portion weight (`servingWeight` - `leftoversWeight`, at least 0)
 - `servingWeight` - Food weight in grams
 - `leftoversWeight` - Leftovers weight in grams
 

@@ -50,13 +50,14 @@ export const XLSX_COLUMN_NAMES = {
     language: 'Language',
   },
   associatedFoods: {
-    associatedCategoryCode: 'Associated category code',
-    associatedFoodCode: 'Associated food code',
     code: 'Code',
-    genericName: 'Generic name',
-    language: 'Language',
-    linkAsMain: 'Link as main',
+    associatedFoodCode: 'Associated food code',
+    associatedCategoryCode: 'Associated category code',
     multiple: 'Multiple',
+    linkAsMain: 'Link as main',
+  },
+  associatedFoodsLocalised: {
+    genericName: 'Generic name',
     promptText: 'Prompt text',
   },
   attributes: {
@@ -234,6 +235,8 @@ export const XLSX_COLUMN_NAMES = {
     code: 'Code',
     name: 'Name',
     icon: 'Icon',
+  },
+  standardUnitRefsLocalised: {
     estimateIn: 'Estimate in',
     howMany: 'How many',
   },
@@ -242,3 +245,41 @@ export const XLSX_COLUMN_NAMES = {
     synonyms: 'Synonyms',
   },
 } as const;
+
+export const XLSX_COLUMN_NAMES_V2_0 = {
+  associatedFoods: {
+    ...XLSX_COLUMN_NAMES.associatedFoods,
+    language: 'Language',
+    ...XLSX_COLUMN_NAMES.associatedFoodsLocalised,
+  },
+  standardUnitRefs: {
+    ...XLSX_COLUMN_NAMES.standardUnitRefs,
+    ...XLSX_COLUMN_NAMES.standardUnitRefsLocalised,
+  },
+} as const;
+
+const LOCALISED_HEADER_REGEX = /^(.+) \(([^()]+)\)$/;
+
+export function localisedHeader(base: string, language: string): string {
+  return `${base} (${language})`;
+}
+
+export function parseLocalisedHeader(header: string): { base: string; language: string } | undefined {
+  const match = LOCALISED_HEADER_REGEX.exec(header.trim());
+
+  if (!match)
+    return undefined;
+
+  return {
+    base: match[1].trim(),
+    language: match[2].trim(),
+  };
+}
+
+export function sortLanguages(languages: Iterable<string>): string[] {
+  return [...languages].toSorted((a, b) => a === 'en'
+    ? -1
+    : b === 'en'
+      ? 1
+      : a.localeCompare(b));
+}

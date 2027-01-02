@@ -1,4 +1,4 @@
-import { intro, log, outro } from '@clack/prompts';
+import { intro, outro } from '@clack/prompts';
 import color from 'picocolors';
 
 import config from '@intake24/cli/config';
@@ -72,10 +72,6 @@ export default async (): Promise<void> => {
     });
 
     outro('ACL synchronized successfully.');
-  }
-  catch (error) {
-    console.log(error);
-    log.error(`Error synchronizing ACL: ${error}`);
   }
   finally {
     await db.close();

@@ -181,6 +181,7 @@ describe('food browser', () => {
 
   it('tracks the mobile dialog scrolling surface instead of the document', async () => {
     vi.stubGlobal('innerWidth', 500);
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: Number(/min-width: (\d+)px/.exec(query)![1]) <= 500 }));
     window.dispatchEvent(new Event('resize'));
     const wrapper = mountBrowser(true);
     await flushPromises();

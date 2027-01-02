@@ -6,6 +6,9 @@
     "_": "Selamat datang ke Intake24",
     "subtitle": "Intake24 ialah sistem berkomputer sumber terbuka ingatan semula diet, yang dilengkapi oleh pengguna berdasarkan rekod ingatan semula multiple-pass 24 jam.."
   },
+  "captcha": {
+    "failed": "Pemeriksaan keselamatan tidak dapat diselesaikan. Sila semak sambungan internet anda, matikan sebarang penyekat kandungan untuk laman web ini dan cuba lagi."
+  },
   "login": {
     "_": "Daftar masuk",
     "start": "Jom mula",

@@ -183,6 +183,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       include: ['**/*.spec.?(c|m)[jt]s?(x)'],
       environment: 'jsdom',
+      // Cached transforms skip vite-plugin-vuetify resolveId, which registers its virtual style modules
+      fsModuleCache: false,
       server: {
         deps: {
           inline: ['vuetify'],

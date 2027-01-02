@@ -262,7 +262,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue']);
 
 useTinymce();
-const { i18n } = useI18n();
+const { i18n, translate } = useI18n();
 const { dialog, errors, form, items, add, edit, load, remove, reset: resetItem, save, update }
   = useListWithDialog(
     props,
@@ -313,7 +313,10 @@ const physicalActivityLevels = computed<PhysicalActivityLevelAttributes[]>(() =>
 function getListItemTitle(group: DemographicGroup): string {
   const nutrient = props.nutrientTypes.find(({ id }) => group.nutrientTypeId === id);
 
-  return [nutrient?.description, group.scaleSectors[0].name.en].filter(Boolean).join(' | ');
+  return [
+    nutrient?.description,
+    translate(group.scaleSectors[0].name),
+  ].filter(Boolean).join(' | ');
 }
 </script>
 

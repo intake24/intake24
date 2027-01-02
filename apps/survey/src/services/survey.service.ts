@@ -12,6 +12,7 @@ import type {
   SurveyUserSessionResponse,
 } from '@intake24/common/types/http';
 
+import { localTimeZone } from '@intake24/common/util';
 import { http } from '@intake24/ui';
 
 export type GenerateUserPayload = {
@@ -61,10 +62,10 @@ export default {
   },
 
   userInfo: async (surveyId: string): Promise<SurveyUserInfoResponse> => {
-    const tzOffset = new Date().getTimezoneOffset();
-
     const { data } = await http.get<SurveyUserInfoResponse>(`surveys/${surveyId}/user-info`, {
-      params: { tzOffset },
+      params: {
+        tz: localTimeZone(),
+      },
     });
 
     return data;
@@ -95,13 +96,13 @@ export default {
   },
 
   submit: async (surveyId: string, submission: SurveyState): Promise<SurveySubmissionResponse> => {
-    const tzOffset = new Date().getTimezoneOffset();
-
     const { data } = await http.post<SurveySubmissionResponse>(
       `surveys/${surveyId}/submission`,
       { submission },
       {
-        params: { tzOffset },
+        params: {
+          tz: localTimeZone(),
+        },
       },
     );
 

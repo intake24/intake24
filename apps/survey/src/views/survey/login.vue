@@ -42,13 +42,14 @@
               </v-icon>
             </template>
           </v-text-field>
-          <v-btn block color="primary" rounded size="x-large" type="submit">
+          <v-btn block color="primary" :loading="captchaEl?.pending" rounded size="x-large" type="submit">
             {{ $t('common.login._') }}
           </v-btn>
         </div>
         <captcha
           v-if="survey?.authCaptcha"
           ref="captchaEl"
+          action="login"
           @expired="expired"
           @verified="verified"
         />

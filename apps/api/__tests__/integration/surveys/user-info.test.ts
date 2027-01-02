@@ -21,24 +21,33 @@ export default () => {
     });
   });
 
-  it('should return 400 for missing timezone offset', async () => {
-    await suite.sharedTests.assertInvalidInput('get', url, ['tzOffset'], {
+  it('should return 400 for missing time zone', async () => {
+    await suite.sharedTests.assertInvalidInput('get', url, ['tz'], {
       bearer: 'respondent',
     });
   });
 
-  it('should return 400 for invalid timezone offset', async () => {
+  it('should return 400 for invalid time zone', async () => {
     await suite.sharedTests.assertInvalidInput(
       'get',
-      `${url}?tzOffset=invalidTzOffset`,
-      ['tzOffset'],
+      `${url}?tz=Invalid/Zone`,
+      ['tz'],
       { bearer: 'respondent' },
     );
   });
 
+  it('should return 200 for legacy timezone offset', async () => {
+    const { status } = await request(suite.app)
+      .get(`${url}?tzOffset=-60`)
+      .set('Accept', 'application/json')
+      .set('Authorization', suite.bearer.respondent);
+
+    expect(status).toBe(200);
+  });
+
   it('should return 200 and user info', async () => {
     const { status, body } = await request(suite.app)
-      .get(`${url}?tzOffset=-60`)
+      .get(`${url}?tz=Europe/London`)
       .set('Accept', 'application/json')
       .set('Authorization', suite.bearer.respondent);
 

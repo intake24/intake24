@@ -2,6 +2,9 @@
   "_": "Intake24 Admin Tool",
   "title": "Common",
   "docs": "Docs",
+  "captcha": {
+    "failed": "The security check could not be completed. Please check your connection, turn off any content blockers for this site and try again."
+  },
   "login": {
     "_": "Sign in",
     "subtitle": "Sign in to Intake24 Admin Tool account",

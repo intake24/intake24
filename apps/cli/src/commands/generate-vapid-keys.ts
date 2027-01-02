@@ -4,7 +4,7 @@ import {
   outro,
 } from '@clack/prompts';
 import color from 'picocolors';
-import webPush from 'web-push';
+import * as webPush from 'web-push';
 
 export default async (): Promise<void> => {
   intro(color.cyan('Generate VAPID keys for Web Push notifications'));

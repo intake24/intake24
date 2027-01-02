@@ -10,7 +10,7 @@ import type {
 
 import { URL } from 'node:url';
 
-import { addDays, addMinutes, startOfDay } from 'date-fns';
+import { sql } from 'kysely';
 import { Op } from 'sequelize';
 import { z, ZodError } from 'zod';
 
@@ -19,9 +19,8 @@ import { jwt } from '@intake24/api/util';
 import { redirectIdentifierPlaceholder } from '@intake24/common/prompts';
 import { strongPassword, usernameSchema } from '@intake24/common/security';
 import { userCustomField } from '@intake24/common/types';
-import { isSessionAgeValid, isSessionFixedPeriodValid, randomString } from '@intake24/common/util';
+import { isSessionAgeValid, isSessionFixedPeriodValid, randomString, startOfDayInTimeZone } from '@intake24/common/util';
 import {
-  GenUserCounter,
   Survey,
   SurveySubmission,
   User,
@@ -49,9 +48,10 @@ export function resolveFollowUpUrl(template: string, identifier: string): string
 function surveyService({
   adminSurveyService,
   adminUserService,
+  kyselyDb,
   logger: globalLogger,
   scheduler,
-}: Pick<IoC, 'adminSurveyService' | 'adminUserService' | 'logger' | 'scheduler'>) {
+}: Pick<IoC, 'adminSurveyService' | 'adminUserService' | 'kyselyDb' | 'logger' | 'scheduler'>) {
   const logger = globalLogger.child({ service: 'SurveyService' });
 
   /**
@@ -72,9 +72,6 @@ function surveyService({
         'userCustomFields',
         'userPersonalIdentifiers',
       ],
-      include: [
-        { association: 'counter' },
-      ],
     });
     if (!survey)
       throw new NotFoundError();
@@ -84,12 +81,22 @@ function surveyService({
     if (!allowGenUsers || genUserKey)
       throw new ForbiddenError();
 
-    let { counter } = survey;
-    if (counter)
-      await counter.increment('count');
-    else counter = await GenUserCounter.create({ surveyId, count: 1 });
+    const now = new Date();
+    const { count } = await kyselyDb.system
+      .insertInto('genUserCounters')
+      .values({
+        surveyId,
+        count: 1,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflict(oc => oc
+        .column('surveyId')
+        .doUpdateSet({ count: sql`gen_user_counters.count + 1`, updatedAt: now }))
+      .returning('count')
+      .executeTakeFirstOrThrow();
 
-    const username = `${slug}${counter.count}`;
+    const username = `${survey.slug}${count}`;
     const password = randomString(12);
 
     const respondent = await adminSurveyService.createRespondent(survey, { username, password });
@@ -223,14 +230,14 @@ function surveyService({
    *
    * @param {(string | Survey)} slug
    * @param {string} userId
-   * @param {number} tzOffset
+   * @param {string} timeZone client IANA time zone
    * @param {number} [increment] (increment submission count, e.g. during queued submission, thus not included in stats)
    * @returns {Promise<SurveyUserInfoResponse>}
    */
   const userInfo = async (
     slug: string | Survey,
     userId: string,
-    tzOffset: number,
+    timeZone: string,
     increment = 0,
   ): Promise<SurveyUserInfoResponse> => {
     const survey
@@ -276,8 +283,7 @@ function surveyService({
       return acc;
     }, {} as Record<string, string>);
 
-    const clientStartOfDay = addMinutes(startOfDay(new Date()), tzOffset * -1);
-    const clientEndOfDay = addDays(clientStartOfDay, 1);
+    const startOfDay = startOfDayInTimeZone(new Date(), timeZone);
 
     let [totalSubmissions, daySubmissions] = await Promise.all([
       SurveySubmission.count({
@@ -287,7 +293,7 @@ function surveyService({
         where: {
           surveyId,
           userId,
-          submissionTime: { [Op.gte]: clientStartOfDay, [Op.lt]: clientEndOfDay },
+          submissionTime: { [Op.gte]: startOfDay },
         },
       }),
     ]);
@@ -337,9 +343,10 @@ function surveyService({
       throw new NotFoundError();
     }
 
-    const startTime = new Date(userSession.sessionData.startTime);
+    const { startTime, timeZone = 'UTC' } = userSession.sessionData;
+    const startDt = new Date(startTime);
 
-    if (!isSessionAgeValid(session.age, startTime) || !isSessionFixedPeriodValid(session.fixed, startTime)) {
+    if (!isSessionAgeValid(session.age, startDt) || !isSessionFixedPeriodValid(session.fixed, startDt, timeZone)) {
       await userSession.destroy();
       throw new NotFoundError();
     }
@@ -571,34 +578,6 @@ function surveyService({
     return urls;
   };
 
-  const followUp = async (slug: string, userId: string, tzOffset: number): Promise<SurveyUserInfoResponse> => {
-    const survey = await Survey.findBySlug(slug, {
-      attributes: [
-        'id',
-        'feedbackSchemeId',
-        'maximumTotalSubmissions',
-        'maximumDailySubmissions',
-        'numberOfSubmissionsForFeedback',
-      ],
-      include: [
-        {
-          association: 'surveyScheme',
-          attributes: ['prompts'],
-          required: true,
-        },
-      ],
-    });
-    if (!survey)
-      throw new NotFoundError();
-
-    const [followUpUrl, showFeedback] = await Promise.all([
-      getFollowUpUrl(survey, userId),
-      userInfo(survey, userId, tzOffset),
-    ]);
-
-    return { ...showFeedback, followUpUrl };
-  };
-
   const requestHelp = async (params: JobParams['SurveyHelpRequestNotification']) => {
     const { userId } = params;
 
@@ -644,7 +623,6 @@ function surveyService({
     clearSession,
     getSubmissions,
     getFollowUpUrl,
-    followUp,
     requestHelp,
     storeRating,
     getSearchSettings,

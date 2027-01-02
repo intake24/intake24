@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { autoPsmModes, pathways } from '@intake24/common/surveys';
 import { toStandardUnitId } from '@intake24/common/util';
 
-import { categoryLocaleOptionList, localeOptionList, localeTranslationStrict } from '../common';
+import { categoryLocaleOptionList, localeOptionList, requiredLocaleTranslationStrict } from '../common';
 
 export const pkgV2InheritableAttributes = z.object({
   readyMealOption: z.boolean().optional(),
@@ -150,9 +150,9 @@ export const pkgV2AssociatedFood = z.object({
   orderBy: z.string(),
   foodCode: z.string().optional(),
   categoryCode: z.string().optional(),
-  promptText: localeTranslationStrict,
+  promptText: requiredLocaleTranslationStrict,
   linkAsMain: z.boolean(),
-  genericName: localeTranslationStrict,
+  genericName: requiredLocaleTranslationStrict,
   multiple: z.boolean().optional(),
 });
 

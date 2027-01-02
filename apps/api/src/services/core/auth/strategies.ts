@@ -33,7 +33,8 @@ export function buildJwtStrategy(frontEnd: FrontEnd): Strategy {
     const { mfa } = req.scope.cradle.securityConfig;
     const { userId, jti, aud } = payload;
 
-    if (!Array.isArray(aud)) {
+    // Admin tokens are accepted on survey routes, but survey tokens skip MFA and must never reach admin routes.
+    if (!Array.isArray(aud) || (frontEnd === 'admin' && !aud.includes('admin'))) {
       done(null, false);
       return;
     }

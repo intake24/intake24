@@ -81,7 +81,7 @@ export function survey() {
     generateUser: {
       middleware: generateUserLimiters,
       handler: async ({ body: { captcha }, params: { slug }, req }) => {
-        await captchaCheck(captcha, captchaConfig);
+        await captchaCheck(captcha, captchaConfig, { action: 'generate-user', remoteIp: req.ip });
 
         const {
           respondent: { username },

@@ -47,7 +47,7 @@ export default (express: Express, { config }: Ops) => {
       store: new RedisStore({ client, prefix: '', ttl: cookie.maxAge / 1000 }),
       name: cookie.name,
       cookie,
-      saveUninitialized: true,
+      saveUninitialized: false,
       secret: app.secret,
       resave: false,
     }),

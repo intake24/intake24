@@ -43,8 +43,9 @@ export class Mailer {
         break;
       case 'log':
       default:
-        if (!isTest)
-          options = { streamTransport: true };
+        options = isTest
+          ? { jsonTransport: true }
+          : { streamTransport: true };
         break;
     }
 
@@ -52,48 +53,37 @@ export class Mailer {
   }
 
   async sendMail(options: SendMailOptions): Promise<void> {
-    try {
-      const { from, replyTo } = this.mailConfig;
-      const defaults: SendMailOptions = {
-        from,
-        replyTo,
-        headers: { 'X-Auto-Response-Suppress': 'All' },
-      };
+    const { from, replyTo } = this.mailConfig;
+    const defaults: SendMailOptions = {
+      from,
+      replyTo,
+      headers: { 'X-Auto-Response-Suppress': 'All' },
+    };
 
-      let { html } = options;
-      let text: string | undefined;
+    let { html } = options;
+    let text: string | undefined;
 
-      if (html && typeof html === 'string') {
-        html = inline(html) as string;
-        text = convert(html, {
-          selectors: [
-            { selector: '.header', format: 'skip' },
-            { selector: 'img', format: 'skip' },
-          ],
-        });
-      }
-
-      const info = await this.transporter.sendMail({
-        ...defaults,
-        ...options,
-        html,
-        text,
+    if (html && typeof html === 'string') {
+      html = inline(html) as string;
+      text = convert(html, {
+        selectors: [
+          { selector: '.header', format: 'skip' },
+          { selector: 'img', format: 'skip' },
+        ],
       });
-
-      this.logger.info(info.messageId);
-
-      // TODO: pipe it to winston logger
-      if (this.mailConfig.mailer === 'log')
-        (info.message as ReadStream).pipe(process.stdout);
     }
-    catch (err) {
-      if (err instanceof Error) {
-        const { message, name, stack } = err;
-        this.logger.error(`${name}: ${message}`, { stack });
-        return;
-      }
 
-      this.logger.error(err);
-    }
+    const info = await this.transporter.sendMail({
+      ...defaults,
+      ...options,
+      html,
+      text,
+    });
+
+    this.logger.info(info.messageId);
+
+    // TODO: pipe it to winston logger
+    if (this.mailConfig.mailer === 'log' && this.environment !== 'test')
+      (info.message as ReadStream).pipe(process.stdout);
   }
 }

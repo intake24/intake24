@@ -23,6 +23,7 @@ import { captcha as captchaCheck } from '@intake24/api/http/rules';
 import { btoa } from '@intake24/api/util';
 import { supportedAlgorithms } from '@intake24/common-backend';
 import { createAmrMethod, surveyRespondent } from '@intake24/common/security';
+import { escapeLike } from '@intake24/common/util';
 import { MFADevice, Survey, User } from '@intake24/db';
 
 export type LoginCredentials<T extends FrontEnd = FrontEnd> = {
@@ -266,7 +267,7 @@ function authenticationService({
           if (typeof captcha === 'undefined')
             // @ts-expect-error fix type
             return { surveyId, provider: 'captcha' };
-          else await captchaCheck(captcha, servicesConfig.captcha);
+          else await captchaCheck(captcha, servicesConfig.captcha, { action: 'login', remoteIp: remoteAddress });
         }
         catch {
           await signInService.log({ ...signInAttempt, message: `Invalid CAPTCHA challenge.` });
@@ -397,7 +398,9 @@ function authenticationService({
               association: 'survey',
               attributes: ['authCaptcha', 'slug'],
               where: {
-                slug: { [Op.iLike]: slug },
+                slug: {
+                  [Op.iLike]: escapeLike(slug),
+                },
               },
             },
           ],

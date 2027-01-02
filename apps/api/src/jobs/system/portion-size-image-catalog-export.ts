@@ -1,7 +1,7 @@
 import type { Job } from 'bullmq';
 
 import type { IoC } from '@intake24/api/ioc';
-import type { RequiredLocaleTranslation } from '@intake24/common/types';
+import type { LocaleTranslation } from '@intake24/common/types';
 import type { DrinkwareScaleEntry, DrinkwareScaleV2Entry } from '@intake24/common/types/http/admin';
 
 import { access, stat } from 'node:fs/promises';
@@ -15,6 +15,7 @@ import { NotFoundError } from '@intake24/api/http/errors';
 import { addTime } from '@intake24/api/util';
 import { Job as DbJob } from '@intake24/db';
 
+import { sortLanguages } from '../io/xlsx-format-constants';
 import BaseJob from '../job';
 
 const MAX_IMAGE_WIDTH = 400;
@@ -323,19 +324,12 @@ export default class PortionSizeImageCatalogExport extends BaseJob<'PortionSizeI
 
   private writeStandardUnitsSheet(
     workbook: ExcelJS.Workbook,
-    units: { code: string; name: string; estimateIn: RequiredLocaleTranslation; howMany: RequiredLocaleTranslation }[],
+    units: { code: string; name: string; estimateIn: LocaleTranslation; howMany: LocaleTranslation }[],
   ): void {
-    const languages = [
-      ...new Set(units.flatMap(unit => [
-        ...Object.keys(unit.estimateIn),
-        ...Object.keys(unit.howMany),
-      ])),
-    ]
-      .toSorted((a, b) => a === 'en'
-        ? -1
-        : b === 'en'
-          ? 1
-          : a.localeCompare(b));
+    const languages = sortLanguages(new Set(units.flatMap(unit => [
+      ...Object.keys(unit.estimateIn),
+      ...Object.keys(unit.howMany),
+    ])));
 
     const sheet = workbook.addWorksheet('Standard units', {
       views: [

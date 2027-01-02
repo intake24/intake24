@@ -108,7 +108,9 @@ async function onFoodSelected(item: { type: 'selected'; selectedFood: FoodHeader
   if (item.type === 'missing') {
     food = {
       ...item,
-      name: `${props.step.categoryCode}: ${item.searchTerm ? item.searchTerm : props.step.name.en}`,
+      name: `${props.step.categoryCode}: ${item.searchTerm
+        ? item.searchTerm
+        : translate(props.step.name)}`,
     };
   }
   else {

@@ -36,8 +36,8 @@ import { autoPsmModes } from '@intake24/common/surveys';
 import { cerealTypes } from '@intake24/common/types/package/foods';
 
 import { getVerifiedOutputPath } from '../import/utils';
-import { XLSX_COLUMN_NAMES, XLSX_FILE_NAMES, XLSX_SHEET_NAMES } from '../xlsx-format-constants';
-import { validatePackageMeta } from './package-meta';
+import { XLSX_COLUMN_NAMES, XLSX_COLUMN_NAMES_V2_0, XLSX_FILE_NAMES, XLSX_SHEET_NAMES } from '../xlsx-format-constants';
+import { CURRENT_PACKAGE_VERSION, validatePackageMeta } from './package-meta';
 import { PackageValidationFileErrors } from './types';
 import { writeJsonFile } from './utils';
 import { getFileValidationErrorMessages, validateJsonFiles } from './validate-json-files';
@@ -291,6 +291,13 @@ export class Intake24XlsxPackageHandler implements PackageHandler {
     this.context = context;
   }
 
+  private get isLegacyVersion(): boolean {
+    if (!this.packageMeta)
+      throw new Error('Package metadata not loaded');
+
+    return this.packageMeta.version === '2.0';
+  }
+
   async verify(uploadedPath: string): Promise<PackageVerificationResult> {
     const { fileId, uploadDir } = this.context;
 
@@ -321,7 +328,7 @@ export class Intake24XlsxPackageHandler implements PackageHandler {
       }
     }
 
-    const packageContents = await validateJsonFiles(this.convertedPackagePath);
+    const packageContents = await validateJsonFiles(this.convertedPackagePath, this.context.languageCodes);
     const targetLocales = new Set<string>();
 
     packageContents.locales?.forEach(locale => targetLocales.add(locale.id));
@@ -436,7 +443,7 @@ export class Intake24XlsxPackageHandler implements PackageHandler {
     const writeJson = (filename: string, data: unknown) => writeJsonFile(convertedPackagePath, filename, data);
 
     writes.push(writeJson('package.json', {
-      version: '2.0',
+      version: CURRENT_PACKAGE_VERSION,
       format: 'json',
     }));
 
@@ -648,16 +655,30 @@ export class Intake24XlsxPackageHandler implements PackageHandler {
       requiredHeader(XLSX_COLUMN_NAMES.brands.code),
       requiredHeader(XLSX_COLUMN_NAMES.brands.brandName),
     ]);
-    const associatedFoodsReader = workbookReader.getWorksheetReader(XLSX_SHEET_NAMES.associatedFoods, [
-      requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.code),
-      requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.associatedFoodCode),
-      requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.associatedCategoryCode),
-      requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.multiple),
-      requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.linkAsMain),
-      requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.language),
-      requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.genericName),
-      requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.promptText),
-    ]);
+    const associatedFoodsReader = this.isLegacyVersion
+      ? workbookReader.getWorksheetReader(XLSX_SHEET_NAMES.associatedFoods, [
+          requiredHeader(XLSX_COLUMN_NAMES_V2_0.associatedFoods.code),
+          requiredHeader(XLSX_COLUMN_NAMES_V2_0.associatedFoods.associatedFoodCode),
+          requiredHeader(XLSX_COLUMN_NAMES_V2_0.associatedFoods.associatedCategoryCode),
+          requiredHeader(XLSX_COLUMN_NAMES_V2_0.associatedFoods.multiple),
+          requiredHeader(XLSX_COLUMN_NAMES_V2_0.associatedFoods.linkAsMain),
+          requiredHeader(XLSX_COLUMN_NAMES_V2_0.associatedFoods.language),
+          requiredHeader(XLSX_COLUMN_NAMES_V2_0.associatedFoods.genericName),
+          requiredHeader(XLSX_COLUMN_NAMES_V2_0.associatedFoods.promptText),
+        ])
+      : workbookReader.getWorksheetReader(
+          XLSX_SHEET_NAMES.associatedFoods,
+          [
+            requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.code),
+            requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.associatedFoodCode),
+            requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.associatedCategoryCode),
+            requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.multiple),
+            requiredHeader(XLSX_COLUMN_NAMES.associatedFoods.linkAsMain),
+          ],
+          {
+            localisedHeaders: Object.values(XLSX_COLUMN_NAMES.associatedFoodsLocalised),
+          },
+        );
     const attributesReader = workbookReader.getWorksheetReader(XLSX_SHEET_NAMES.attributes, [
       requiredHeader(XLSX_COLUMN_NAMES.portionSize.foodCode),
       requiredHeader(XLSX_COLUMN_NAMES.attributes.readyMealOption),
@@ -668,7 +689,7 @@ export class Intake24XlsxPackageHandler implements PackageHandler {
     const portionSizeReader = workbookReader.getWorksheetReader(
       XLSX_SHEET_NAMES.portionSize,
       portionSizeHeaders(XLSX_COLUMN_NAMES.portionSize.foodCode, XLSX_COLUMN_NAMES.portionSize.foodName),
-      2,
+      { headerRowNumber: 2 },
     );
     const standardUnitsReader = workbookReader.getWorksheetReader(XLSX_SHEET_NAMES.standardUnits, [
       requiredHeader(XLSX_COLUMN_NAMES.portionSize.foodCode),
@@ -705,8 +726,12 @@ export class Intake24XlsxPackageHandler implements PackageHandler {
       this.readTags(tagsReader, foodsByCode);
     if (brandsReader)
       this.readBrands(brandsReader, foodsByCode);
-    if (associatedFoodsReader)
-      this.readAssociatedFoods(associatedFoodsReader, foodsByCode, deletedFoodCodes);
+    if (associatedFoodsReader) {
+      if (this.isLegacyVersion)
+        this.readAssociatedFoodsV2_0(associatedFoodsReader, foodsByCode, deletedFoodCodes);
+      else
+        this.readAssociatedFoods(associatedFoodsReader, foodsByCode, deletedFoodCodes);
+    }
     if (attributesReader)
       this.readAttributes(attributesReader, foodsByCode, XLSX_COLUMN_NAMES.portionSize.foodCode);
     if (portionSizeReader)
@@ -774,7 +799,7 @@ export class Intake24XlsxPackageHandler implements PackageHandler {
     const portionSizeReader = workbookReader.getWorksheetReader(
       XLSX_SHEET_NAMES.portionSize,
       portionSizeHeaders(XLSX_COLUMN_NAMES.portionSize.categoryCode, XLSX_COLUMN_NAMES.portionSize.categoryName),
-      2,
+      { headerRowNumber: 2 },
     );
     const standardUnitsReader = workbookReader.getWorksheetReader(XLSX_SHEET_NAMES.standardUnits, [
       requiredHeader(XLSX_COLUMN_NAMES.portionSize.categoryCode),
@@ -895,8 +920,67 @@ export class Intake24XlsxPackageHandler implements PackageHandler {
     foodsByCode: Map<string, PkgV2Food>,
     deletedFoodCodes: Set<string>,
   ): void {
-    const associatedFoodRecords = new Map<string, PkgV2AssociatedFood>();
     const columns = reader.getColumnIndices(XLSX_COLUMN_NAMES.associatedFoods);
+    const localisedColumns = XLSX_COLUMN_NAMES.associatedFoodsLocalised;
+
+    reader.forEachRow((row, rowNumber) => {
+      if (rowNumber === 1 || isRowEmpty(row))
+        return;
+
+      const code = reader.cellAsNonEmptyString(rowNumber, columns.code);
+      if (code && deletedFoodCodes.has(code))
+        return;
+
+      const foodCode = reader.cellAsOptionalString(rowNumber, columns.associatedFoodCode);
+      const categoryCode = reader.cellAsOptionalString(rowNumber, columns.associatedCategoryCode);
+      const multiple = reader.cellAsBool(rowNumber, columns.multiple);
+      const linkAsMain = reader.cellAsBool(rowNumber, columns.linkAsMain) ?? false;
+      const genericName = reader.cellsAsTranslation(rowNumber, localisedColumns.genericName);
+      const promptText = reader.cellsAsTranslation(rowNumber, localisedColumns.promptText);
+      const foodRecord = code
+        ? foodsByCode.get(code)
+        : undefined;
+
+      if (code && !foodRecord) {
+        this.addValidationError(
+          reader.cellContext(rowNumber, columns.code),
+          'foodCodeNotFound',
+          { foodCode: code },
+        );
+      }
+
+      const associatedFoodInvalid = foodCode && (!foodsByCode.has(foodCode) || deletedFoodCodes.has(foodCode));
+
+      if (associatedFoodInvalid) {
+        this.addValidationError(
+          reader.cellContext(rowNumber, columns.associatedFoodCode),
+          'associatedFoodCodeNotFound',
+          { foodCode },
+        );
+      }
+
+      if (!foodRecord || !genericName || !promptText || associatedFoodInvalid)
+        return;
+
+      foodRecord.associatedFoods.push({
+        foodCode,
+        categoryCode,
+        multiple,
+        linkAsMain,
+        genericName,
+        promptText,
+        orderBy: String(foodRecord.associatedFoods.length + 1),
+      });
+    });
+  }
+
+  private readAssociatedFoodsV2_0(
+    reader: XlsxWorksheetReader,
+    foodsByCode: Map<string, PkgV2Food>,
+    deletedFoodCodes: Set<string>,
+  ): void {
+    const associatedFoodRecords = new Map<string, PkgV2AssociatedFood>();
+    const columns = reader.getColumnIndices(XLSX_COLUMN_NAMES_V2_0.associatedFoods);
 
     reader.forEachRow((row, rowNumber) => {
       if (rowNumber === 1 || isRowEmpty(row))
@@ -1365,20 +1449,70 @@ export class Intake24XlsxPackageHandler implements PackageHandler {
   private async readStandardUnits(sourcePath: string): Promise<Record<string, PkgV2StandardUnit[]>> {
     const fileName = XLSX_FILE_NAMES.standardUnits;
     const workbookReader = await XlsxWorkbookReader.fromFile(sourcePath, fileName, this.addValidationError.bind(this));
+    if (this.isLegacyVersion)
+      return this.readStandardUnitsV2_0(workbookReader);
+
     const standardUnits: Record<string, PkgV2StandardUnit[]> = {};
-    const reader = workbookReader.getWorksheetReader(XLSX_SHEET_NAMES.standardUnitRefs, [
-      requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.locale),
-      requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.code),
-      requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.name),
-      requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.icon),
-      requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.estimateIn),
-      requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.howMany),
-    ]);
+    const localisedColumns = XLSX_COLUMN_NAMES.standardUnitRefsLocalised;
+    const reader = workbookReader.getWorksheetReader(
+      XLSX_SHEET_NAMES.standardUnitRefs,
+      [
+        requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.locale),
+        requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.code),
+        requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.name),
+        requiredHeader(XLSX_COLUMN_NAMES.standardUnitRefs.icon),
+      ],
+      {
+        localisedHeaders: Object.values(localisedColumns),
+      },
+    );
 
     if (!reader)
       return standardUnits;
 
     const columns = reader.getColumnIndices(XLSX_COLUMN_NAMES.standardUnitRefs);
+
+    reader.forEachRow((row, rowNumber) => {
+      if (rowNumber === 1 || isRowEmpty(row))
+        return;
+
+      const locale = reader.cellAsNonEmptyString(rowNumber, columns.locale);
+      const code = reader.cellAsNonEmptyString(rowNumber, columns.code);
+      const name = reader.cellAsNonEmptyString(rowNumber, columns.name);
+      const icon = reader.cellAsOptionalString(rowNumber, columns.icon);
+      const estimateIn = reader.cellsAsTranslation(rowNumber, localisedColumns.estimateIn);
+      const howMany = reader.cellsAsTranslation(rowNumber, localisedColumns.howMany);
+
+      if (!locale || !code || !name || !estimateIn || !howMany)
+        return;
+
+      (standardUnits[locale] ??= []).push({
+        code,
+        name,
+        icon,
+        estimateIn,
+        howMany,
+      });
+    });
+
+    return standardUnits;
+  }
+
+  private readStandardUnitsV2_0(workbookReader: XlsxWorkbookReader): Record<string, PkgV2StandardUnit[]> {
+    const standardUnits: Record<string, PkgV2StandardUnit[]> = {};
+    const reader = workbookReader.getWorksheetReader(XLSX_SHEET_NAMES.standardUnitRefs, [
+      requiredHeader(XLSX_COLUMN_NAMES_V2_0.standardUnitRefs.locale),
+      requiredHeader(XLSX_COLUMN_NAMES_V2_0.standardUnitRefs.code),
+      requiredHeader(XLSX_COLUMN_NAMES_V2_0.standardUnitRefs.name),
+      requiredHeader(XLSX_COLUMN_NAMES_V2_0.standardUnitRefs.icon),
+      requiredHeader(XLSX_COLUMN_NAMES_V2_0.standardUnitRefs.estimateIn),
+      requiredHeader(XLSX_COLUMN_NAMES_V2_0.standardUnitRefs.howMany),
+    ]);
+
+    if (!reader)
+      return standardUnits;
+
+    const columns = reader.getColumnIndices(XLSX_COLUMN_NAMES_V2_0.standardUnitRefs);
 
     reader.forEachRow((row, rowNumber) => {
       if (rowNumber === 1 || isRowEmpty(row))

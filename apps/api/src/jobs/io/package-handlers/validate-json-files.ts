@@ -2,6 +2,7 @@ import type {
   FileValidationErrorMessage,
 } from './types';
 import type { Dictionary } from '@intake24/common/types';
+import type { PkgV2PortionSizeMethod } from '@intake24/common/types/package';
 import type { PackageContentsSchema, ValidatedPackageContents } from '@intake24/common/types/package/file-schemas';
 
 import fs from 'node:fs/promises';
@@ -151,7 +152,93 @@ function createCodePathRemapper(json: unknown): ((pathElements: (string | number
   };
 }
 
-export async function validateJsonFiles(extractedPath: string): Promise<ValidatedPackageContents> {
+type LanguageKeys = [path: string, translation: object | null | undefined];
+
+function portionSizeLanguageKeys(path: string, methods: PkgV2PortionSizeMethod[]): LanguageKeys[] {
+  return methods.flatMap((psm, index): LanguageKeys[] => {
+    const psmPath = `${path}.portionSize.${index}.options`;
+
+    if (psm.method === 'milk-in-a-hot-drink') {
+      return [
+        [psmPath, psm.options],
+      ];
+    }
+
+    if (psm.method === 'parent-food-portion')
+      return Object.entries(psm.options).map(([category, options]) => [`${psmPath}.${category}`, options]);
+
+    return [];
+  });
+}
+
+function packageLanguageKeys(contents: ValidatedPackageContents): Partial<Record<keyof PackageContentsSchema, LanguageKeys[]>> {
+  return {
+    foods: Object.entries(contents.foods ?? {}).flatMap(([localeId, foods]) => foods.flatMap((food): LanguageKeys[] => {
+      const path = `${localeId}.${food.code}`;
+
+      return [
+        [`${path}.alternativeNames`, food.alternativeNames],
+        ...food.associatedFoods.flatMap((associatedFood, index): LanguageKeys[] => [
+          [`${path}.associatedFoods.${index}.promptText`, associatedFood.promptText],
+          [`${path}.associatedFoods.${index}.genericName`, associatedFood.genericName],
+        ]),
+        ...portionSizeLanguageKeys(path, food.portionSize),
+      ];
+    })),
+    categories: Object.entries(contents.categories ?? {}).flatMap(([localeId, categories]) =>
+      categories.flatMap(category => portionSizeLanguageKeys(`${localeId}.${category.code}`, category.portionSize))),
+    standardUnits: Object.entries(contents.standardUnits ?? {}).flatMap(([localeId, units]) => units.flatMap((unit): LanguageKeys[] => [
+      [`${localeId}.${unit.code}.estimateIn`, unit.estimateIn],
+      [`${localeId}.${unit.code}.howMany`, unit.howMany],
+    ])),
+    asServedSets: (contents.asServedSets ?? []).flatMap((set): LanguageKeys[] => [
+      [`${set.id}.label`, set.label],
+      ...set.images.map((image, index): LanguageKeys => [`${set.id}.images.${index}.label`, image.label]),
+    ]),
+    guideImages: (contents.guideImages ?? []).map((guideImage): LanguageKeys => [`${guideImage.id}.label`, guideImage.label]),
+    drinkwareSets: (contents.drinkwareSets ?? []).flatMap((set): LanguageKeys[] => [
+      [`${set.id}.label`, set.label],
+      ...Object.entries(set.scales).map(([choiceId, scale]): LanguageKeys => [
+        `${set.id}.scales.${choiceId}.label`,
+        scale.version === 2
+          ? scale.label
+          : undefined,
+      ]),
+    ]),
+  };
+}
+
+function unknownLanguageErrors(contents: ValidatedPackageContents, languageCodes: ReadonlySet<string>): Dictionary<FileValidationErrorMessage[]> {
+  const errors: Dictionary<FileValidationErrorMessage[]> = {};
+
+  for (const [key, languageKeys] of Object.entries(packageLanguageKeys(contents))) {
+    const unknown = new Map<string, { path: string; count: number }>();
+
+    for (const [path, translation] of languageKeys) {
+      for (const language of Object.keys(translation ?? {})) {
+        if (languageCodes.has(language))
+          continue;
+
+        const usage = unknown.get(language);
+        if (usage)
+          usage.count++;
+        else
+          unknown.set(language, { path, count: 1 });
+      }
+    }
+
+    if (unknown.size) {
+      errors[packageContentsSchema[key as keyof PackageContentsSchema].file] = [...unknown].map(([language, { path, count }]) => ({
+        key: 'io.verification.unknownLanguage',
+        params: { path, language, count },
+      }));
+    }
+  }
+
+  return errors;
+}
+
+export async function validateJsonFiles(extractedPath: string, languageCodes: ReadonlySet<string>): Promise<ValidatedPackageContents> {
   const validatedContents: ValidatedPackageContents = {};
   const errors: Dictionary<FileValidationErrorMessage[]> = {};
 
@@ -192,6 +279,8 @@ export async function validateJsonFiles(extractedPath: string): Promise<Validate
     validateFile('guideImages'),
     validateFile('drinkwareSets'),
   ]);
+
+  Object.assign(errors, unknownLanguageErrors(validatedContents, languageCodes));
 
   if (Object.keys(errors).length > 0) {
     throw new PackageValidationFileErrors(errors);

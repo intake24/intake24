@@ -14,7 +14,7 @@ import { ForbiddenError, NotFoundError } from '@intake24/api/http/errors';
 import { toSimpleName } from '@intake24/api/util';
 import { defaultAlgorithm } from '@intake24/common-backend';
 import { ACL_PAT_KEY, ACL_PERMISSIONS_KEY, ACL_ROLES_KEY, globalSupport, respondentSuffix } from '@intake24/common/security';
-import { randomString } from '@intake24/common/util';
+import { escapeLike, randomString } from '@intake24/common/util';
 import {
   Permission,
   PersonalAccessToken,
@@ -40,10 +40,6 @@ export type CreateUserOptions = {
   notify?: boolean;
   userAgent?: string;
 };
-
-function escapeLike(value: string) {
-  return value.replace(/[\\%_]/g, '\\$&');
-}
 
 // Respondent = has a respondent permission or a survey alias, and no other permission (direct or via role) or securable access.
 function notRespondent(eb: ExpressionBuilder<SystemDB, 'users'>) {

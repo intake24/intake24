@@ -272,7 +272,10 @@ export default defineComponent({
             id: section,
             title: i18n.t(`feedback-schemes.${kebabCase(section)}.title`),
           }
-        : { id: section.id, title: translate(section.title) || i18n.t(`feedback-schemes.custom.title`) }));
+        : {
+            id: section.id,
+            title: translate(section.title, { path: 'feedback-schemes.custom.title' }),
+          }));
 
     return {
       add,

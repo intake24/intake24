@@ -25,6 +25,7 @@ import type {
 import { randomUUID } from 'node:crypto';
 
 import { NotFoundError } from '@intake24/api/http/errors';
+import { netPortionWeight } from '@intake24/common/surveys';
 import {
   Food,
   Survey,
@@ -172,7 +173,7 @@ function surveySubmissionService({
     }, {});
 
     // Collect food composition nutrients
-    const portionSizeWeight = (portionSize.servingWeight ?? 0) - (portionSize.leftoversWeight ?? 0);
+    const portionSizeWeight = netPortionWeight(portionSize.servingWeight ?? 0, portionSize.leftoversWeight ?? 0);
 
     collectedData.nutrients = nutrientTableRecord.nutrients.reduce<Dictionary>(
       (acc, { nutrientTypeId, unitsPer100g }) => {
@@ -300,7 +301,7 @@ function surveySubmissionService({
           return collectedFoods;
         }
 
-        const portionSizeWeight = (portionSize.servingWeight ?? 0) - (portionSize.leftoversWeight ?? 0);
+        const portionSizeWeight = netPortionWeight(portionSize.servingWeight ?? 0, portionSize.leftoversWeight ?? 0);
         const id = randomUUID();
 
         collectedFoods.inputs.push({
@@ -369,14 +370,14 @@ function surveySubmissionService({
    * @param {string} slug
    * @param {string} userId
    * @param {SurveyState} surveyState
-   * @param {number} tzOffset
+   * @param {string} timeZone client IANA time zone
    * @returns {Promise<SurveySubmissionResponse>}
    */
   const submit = async (
     slug: string,
     userId: string,
     surveyState: SurveyState,
-    tzOffset: number,
+    timeZone: string,
   ): Promise<SurveySubmissionResponse> => {
     const survey = await Survey.findBySlug(slug, {
       attributes: [
@@ -410,7 +411,7 @@ function surveySubmissionService({
     };
 
     const [userInfo, followUpUrl] = await Promise.all([
-      surveyService.userInfo(survey, userId, tzOffset, 1),
+      surveyService.userInfo(survey, userId, timeZone, 1),
       surveyService.getFollowUpUrl(survey, userId),
       scheduler.jobs.addJob({
         type: 'SurveySubmission',
@@ -419,7 +420,7 @@ function surveySubmissionService({
       }),
       survey.session.store
         ? surveyService.saveSession(survey, userId, state)
-        : () => Promise.resolve(),
+        : Promise.resolve(),
     ]);
 
     return { ...userInfo, followUpUrl, submission };
@@ -508,7 +509,7 @@ function surveySubmissionService({
       ].filter(({ component, type }) => type === 'custom' && component === 'aggregate-choice-prompt').map(({ id }) => id),
     ];
 
-    await db.system.transaction(async (transaction) => {
+    const { surveySubmissionId, foodCodes } = await db.system.transaction(async (transaction) => {
       const { recallDate, startTime, endTime, userAgent, wakeUpTime, sleepTime } = state;
       const submissionTime = state.submissionTime ?? new Date();
       const id = state.id ?? randomUUID();
@@ -585,7 +586,12 @@ function surveySubmissionService({
 
         // Collect meal foods
         const collectedFoods = mealState.foods.reduce(
-          collectFoods({ submissionId: surveySubmissionId, foods: foodMap, mealId, foodCustomPrompts }),
+          collectFoods({
+            submissionId: surveySubmissionId,
+            foods: foodMap,
+            mealId,
+            foodCustomPrompts,
+          }),
           {
             inputs: [],
             states: [],
@@ -621,33 +627,35 @@ function surveySubmissionService({
       if (externalSourcesInputs.length)
         await SurveySubmissionExternalSource.bulkCreate(externalSourcesInputs, { transaction });
 
-      const promises: Promise<unknown>[] = [
-        cache.forget(`user-submissions:${userId}`),
-      ];
-
-      if (searchCollectData) {
-        promises.push(
-          popularityCountersService.updateGlobalCounters(foodCodes),
-          popularityCountersService.updateLocalCounters(localeCode, foodCodes),
-        );
-      }
-
-      if (notifications.length && notifications.some(({ type }) => type === 'survey.session.submitted')) {
-        promises.push(scheduler.jobs.addJob({
-          type: 'SurveyEventNotification',
-          userId,
-          params: {
-            type: 'survey.session.submitted',
-            sessionId,
-            surveyId,
-            submissionId: surveySubmissionId,
-            userId,
-          },
-        }));
-      }
-
-      await Promise.all(promises);
+      return { surveySubmissionId, foodCodes };
     });
+
+    const promises: Promise<unknown>[] = [
+      cache.forget(`user-submissions:${userId}`),
+    ];
+
+    if (searchCollectData) {
+      promises.push(
+        popularityCountersService.updateGlobalCounters(foodCodes),
+        popularityCountersService.updateLocalCounters(localeCode, foodCodes),
+      );
+    }
+
+    if (notifications.length && notifications.some(({ type }) => type === 'survey.session.submitted')) {
+      promises.push(scheduler.jobs.addJob({
+        type: 'SurveyEventNotification',
+        userId,
+        params: {
+          type: 'survey.session.submitted',
+          sessionId,
+          surveyId,
+          submissionId: surveySubmissionId,
+          userId,
+        },
+      }));
+    }
+
+    await Promise.all(promises);
   };
 
   return { processSubmission, submit };

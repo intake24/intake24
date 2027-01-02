@@ -13,7 +13,7 @@ import {
 import fs from 'fs-extra';
 import { nanoid } from 'nanoid';
 import color from 'picocolors';
-import webPush from 'web-push';
+import * as webPush from 'web-push';
 
 type App = 'api' | 'admin' | 'survey' | 'cli';
 type InitEnvArgs = {

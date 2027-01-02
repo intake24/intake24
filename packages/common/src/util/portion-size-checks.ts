@@ -1,4 +1,4 @@
-import type { FoodBuilderState, FoodState, PortionSizeMethodId } from '../surveys';
+import type { FoodBuilderState, FoodState, PortionSizeMethodId, PortionSizeStates } from '../surveys';
 
 export function portionSizeMethodSelected(food: FoodState, method: PortionSizeMethodId): boolean {
   if (food.type !== 'encoded-food')
@@ -22,259 +22,74 @@ export function portionSizeMethodSelected(food: FoodState, method: PortionSizeMe
   return true;
 }
 
+function completedPortionSize<M extends keyof PortionSizeStates>(
+  food: FoodState,
+  method: M,
+): PortionSizeStates[M] | undefined {
+  if (
+    food.type !== 'encoded-food'
+    || !food.portionSize
+    || !food.flags.includes('portion-size-method-complete')
+  ) {
+    return undefined;
+  }
+
+  if (food.portionSize.method !== method) {
+    console.warn(
+      `Selected portion size method is "${method}" but portion size data is for ${food.portionSize.method}`,
+    );
+    return undefined;
+  }
+
+  return food.portionSize as PortionSizeStates[M];
+}
+
+function servingWeightComplete(food: FoodState, method: keyof PortionSizeStates): boolean {
+  const portionSize = completedPortionSize(food, method);
+  return !!portionSize && 'servingWeight' in portionSize && portionSize.servingWeight !== null;
+}
+
 export function asServedComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'as-served') {
-    console.warn(
-      `Selected portion size method is "as-served" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.serving !== null;
+  const portionSize = completedPortionSize(food, 'as-served');
+  return !!portionSize && portionSize.serving !== null;
 }
 
-export function autoComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'auto') {
-    console.warn(
-      `Selected portion size method is "auto" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.servingWeight !== null;
-}
-
-export function cerealComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'cereal') {
-    console.warn(
-      `Selected portion size method is "cereal" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.servingWeight !== null;
-}
-
-export function guideImageComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'guide-image') {
-    console.warn(
-      `Selected portion size method is "guide-image" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.servingWeight !== null;
-}
+export const autoComplete = (food: FoodState) => servingWeightComplete(food, 'auto');
+export const cerealComplete = (food: FoodState) => servingWeightComplete(food, 'cereal');
+export const directWeightComplete = (food: FoodState) => servingWeightComplete(food, 'direct-weight');
+export const guideImageComplete = (food: FoodState) => servingWeightComplete(food, 'guide-image');
+export const pizzaComplete = (food: FoodState) => servingWeightComplete(food, 'pizza');
+export const pizzaV2Complete = (food: FoodState) => servingWeightComplete(food, 'pizza-v2');
+export const standardPortionComplete = (food: FoodState) => servingWeightComplete(food, 'standard-portion');
+export const unknownComplete = (food: FoodState) => servingWeightComplete(food, 'unknown');
 
 export function drinkScaleComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'drink-scale') {
-    console.warn(
-      `Selected portion size method is "drink-scale" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
+  const portionSize = completedPortionSize(food, 'drink-scale');
   return (
-    food.portionSize.imageUrl !== null
-    && food.portionSize.servingWeight !== null
-    && food.portionSize.drinkwareId !== null
+    !!portionSize
+    && portionSize.imageUrl !== null
+    && portionSize.servingWeight !== null
+    && portionSize.drinkwareId !== null
   );
 }
 
 export function milkInAHotDrinkComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'milk-in-a-hot-drink') {
-    console.warn(
-      `Selected portion size method is "milk-in-a-hot-drink" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.milkPartIndex !== null && food.portionSize.milkVolumePercentage !== null;
+  const portionSize = completedPortionSize(food, 'milk-in-a-hot-drink');
+  return !!portionSize && portionSize.milkPartIndex !== null && portionSize.milkVolumePercentage !== null;
 }
 
 export function milkOnCerealComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'milk-on-cereal') {
-    console.warn(
-      `Selected portion size method is "milk-on-cereal" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.bowlIndex !== undefined && food.portionSize.milkLevelIndex !== undefined;
+  const portionSize = completedPortionSize(food, 'milk-on-cereal');
+  return !!portionSize && portionSize.bowlIndex !== undefined && portionSize.milkLevelIndex !== undefined;
 }
 
-export function parentFoodPortionComplete(food: FoodState) {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'parent-food-portion') {
-    console.warn(
-      `Selected portion size method is "parent-food-portion" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.portionIndex !== null && food.portionSize.portionValue !== null;
-}
-
-export function pizzaComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'pizza') {
-    console.warn(
-      `Selected portion size method is "pizza" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.servingWeight !== null;
-}
-
-export function pizzaV2Complete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'pizza-v2') {
-    console.warn(
-      `Selected portion size method is "pizza-v2" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.servingWeight !== null;
-}
-
-export function standardPortionComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'standard-portion') {
-    console.warn(
-      `Selected portion size method is "standard-portion" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.servingWeight !== null;
-}
-
-export function directWeightComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'direct-weight') {
-    console.warn(
-      `Selected portion size method is "standard-portion" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.servingWeight !== null;
+export function parentFoodPortionComplete(food: FoodState): boolean {
+  const portionSize = completedPortionSize(food, 'parent-food-portion');
+  return !!portionSize && portionSize.portionIndex !== null && portionSize.portionValue !== null;
 }
 
 export function recipeComplete(food: FoodState): boolean {
   return food.type === 'recipe-builder';
-}
-
-export function unknownComplete(food: FoodState): boolean {
-  if (
-    food.type !== 'encoded-food'
-    || !food.portionSize
-    || !food.flags.includes('portion-size-method-complete')
-  ) {
-    return false;
-  }
-
-  if (food.portionSize.method !== 'unknown') {
-    console.warn(
-      `Selected portion size method is "unknown" but portion size data is for ${food.portionSize.method}`,
-    );
-    return false;
-  }
-
-  return food.portionSize.servingWeight !== null;
 }
 
 export const portionSizeCompleteChecks = {

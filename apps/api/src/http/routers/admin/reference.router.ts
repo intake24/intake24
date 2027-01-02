@@ -429,7 +429,7 @@ export function reference() {
                   SELECT DISTINCT nutrient_type_id
                   FROM nutrient_table_record_nutrients ntrn
                   JOIN nutrient_table_records ntr ON ntr.id = ntrn.nutrient_table_record_id
-                  WHERE ntr.nutrient_table_id = '${nutrientTableId}')`),
+                  WHERE ntr.nutrient_table_id = ${FoodsNutrientType.sequelize!.escape(nutrientTableId)})`),
               },
             },
             order: [

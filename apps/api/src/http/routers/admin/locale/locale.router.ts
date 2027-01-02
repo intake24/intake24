@@ -289,6 +289,13 @@ export function locale() {
         const params = { ...body.params, localeId };
         const { type } = body;
 
+        if ('sourceLocaleId' in params && params.sourceLocaleId === localeId) {
+          throw ValidationError.from({
+            path: 'params.sourceLocaleId',
+            i18n: { type: 'restricted._' },
+          });
+        }
+
         if (jobRequiresFile(type)) {
           // @ts-expect-error not narrowed yet
           params.file = requireCsvUploadPath(file);

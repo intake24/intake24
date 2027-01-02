@@ -14,7 +14,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { sql } from 'kysely';
-import { groupBy, mapValues } from 'lodash-es';
+import { groupBy, mapValues, pickBy } from 'lodash-es';
 import { ZodError } from 'zod';
 import { fromZodError } from 'zod-validation-error';
 
@@ -22,6 +22,7 @@ import { pkgV2AsServedSet } from '@intake24/common/types/package/as-served';
 import { pkgV2AssociatedFood, pkgV2Food } from '@intake24/common/types/package/foods';
 import { pkgV2Locale } from '@intake24/common/types/package/locale';
 
+import { CURRENT_PACKAGE_VERSION } from '../package-handlers/package-meta';
 import { packagePortionSize } from './type-conversions';
 
 /**
@@ -542,10 +543,14 @@ export class PackageExporter {
       for (const row of batch) {
         ++standardUnitsProcessed;
 
-        await this.packageWriter.writeStandardUnit(localeId, row);
+        await this.packageWriter.writeStandardUnit(localeId, {
+          ...row,
+          estimateIn: pickBy(row.estimateIn, (value): value is string => value !== null),
+          howMany: pickBy(row.howMany, (value): value is string => value !== null),
+        });
       }
 
-      await this.updateProgress(localeId, 'synonymSets', standardUnitsProcessed / standardUnitsCount);
+      await this.updateProgress(localeId, 'standardUnits', standardUnitsProcessed / standardUnitsCount);
     }
   }
 
@@ -1045,7 +1050,7 @@ export class PackageExporter {
     const packageMeta = await this.packageWriter.finalise();
 
     const packageJson = {
-      version: '2.0',
+      version: CURRENT_PACKAGE_VERSION,
       format: this.exportOptions.format,
       ...packageMeta,
     };

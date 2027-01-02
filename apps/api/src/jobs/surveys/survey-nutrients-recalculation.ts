@@ -11,6 +11,7 @@ import { Op } from 'sequelize';
 
 import { NotFoundError } from '@intake24/api/http/errors';
 import { addTime } from '@intake24/api/util';
+import { netPortionWeight } from '@intake24/common/surveys';
 import {
   Job as DbJob,
   Food as FoodModel,
@@ -609,6 +610,7 @@ export default class SurveyNutrientsRecalculation extends BaseJob<'SurveyNutrien
           ['meal', 'hours', 'ASC'],
           ['meal', 'minutes', 'ASC'],
           ['index', 'ASC'],
+          ['id', 'ASC'],
         ],
         offset,
         limit,
@@ -637,8 +639,9 @@ export default class SurveyNutrientsRecalculation extends BaseJob<'SurveyNutrien
 
       for (const food of foods) {
         // Calculate portion weight
-        const portionWeight = Math.abs(
-          Number(food.portionSize?.servingWeight ?? '0') - Number(food.portionSize?.leftoversWeight ?? '0'),
+        const portionWeight = netPortionWeight(
+          Number(food.portionSize?.servingWeight ?? '0'),
+          Number(food.portionSize?.leftoversWeight ?? '0'),
         );
         portionWeights.set(food.id, portionWeight);
 

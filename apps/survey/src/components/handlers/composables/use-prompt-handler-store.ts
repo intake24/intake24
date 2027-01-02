@@ -37,7 +37,7 @@ export function usePromptHandlerStore<P extends keyof PromptStates, S extends Pr
     : getFoodId;
 
   const storedState: S | undefined
-    = promptStore.prompts[getFoodOrMealId()]?.[props.prompt.component];
+    = promptStore.prompts[getFoodOrMealId()]?.[props.prompt.id];
 
   const state = ref(
     storedState

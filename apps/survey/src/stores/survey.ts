@@ -25,7 +25,7 @@ import { defineStore } from 'pinia';
 import { v4 } from 'uuid';
 
 import { sortMeals } from '@intake24/common/surveys';
-import { copy, isSessionAgeValid, isSessionFixedPeriodValid, toTime } from '@intake24/common/util';
+import { copy, isSessionAgeValid, isSessionFixedPeriodValid, localTimeZone, toTime } from '@intake24/common/util';
 import { portionSizeComplete } from '@intake24/common/util/portion-size-checks';
 import { clearPromptStores, recallLog } from '@intake24/survey/stores';
 import {
@@ -103,7 +103,7 @@ export function surveyInitialState(): CurrentSurveyState {
 }
 
 function canUseUserSession(state: CurrentSurveyState, settings?: SessionSettings) {
-  const { startTime } = state;
+  const { startTime, timeZone = localTimeZone() } = state;
 
   if (!startTime)
     return false;
@@ -112,7 +112,7 @@ function canUseUserSession(state: CurrentSurveyState, settings?: SessionSettings
   const { age = null, fixed = null } = settings ?? {};
   const startDt = new Date(startTime);
 
-  if (!isSessionAgeValid(age, startDt) || !isSessionFixedPeriodValid(fixed, startDt))
+  if (!isSessionAgeValid(age, startDt) || !isSessionFixedPeriodValid(fixed, startDt, timeZone))
     return false;
 
   return true;
@@ -301,6 +301,7 @@ export const useSurvey = defineStore('survey', {
         ...surveyInitialState(),
         schemeId: this.parameters.surveyScheme.id,
         startTime: new Date(),
+        timeZone: localTimeZone(),
         meals: this.parameters.surveyScheme.meals.map(({ name, time, flags }) =>
           createMeal({
             name,
@@ -452,21 +453,24 @@ export const useSurvey = defineStore('survey', {
       if (typeof recallDate === 'number')
         this.setRecallDate(addDays(new Date(), recallDate).toISOString().substring(0, 10));
 
-      try {
-        const { submission, ...rest } = await surveyService.submit(this.parameters.slug, this.data);
-        this.setUserInfo(rest);
-        this.data.id = submission.id;
-        this.data.submissionTime = submission.submissionTime;
-        sendGtmEvent({
-          event: 'recallSubmitted',
-          section: 'submission',
+      const { submission, ...rest } = await surveyService.submit(this.parameters.slug, this.data)
+        .catch((err) => {
+          this.data.endTime = null;
+          throw err;
+        })
+        .finally(() => {
+          this.isSubmitting = false;
         });
 
-        clearPromptStores();
-      }
-      finally {
-        this.isSubmitting = false;
-      }
+      this.setUserInfo(rest);
+      this.data.id = submission.id;
+      this.data.submissionTime = submission.submissionTime;
+      sendGtmEvent({
+        event: 'recallSubmitted',
+        section: 'submission',
+      });
+
+      clearPromptStores();
     },
 
     setSelection(selection: Selection) {
@@ -589,7 +593,6 @@ export const useSurvey = defineStore('survey', {
     addMeal(data: MealCreationState, locale: string) {
       const { time, ...mealRest } = data;
 
-      const id = getEntityId();
       const { time: defaultMealTime, ...defaultMealRest } = this.defaultSchemeMeals?.find(item => item.name[locale] === data.name[locale]) ?? {};
       const defaultTime = time ?? toTime(defaultMealTime ?? '8:00');
 
@@ -607,7 +610,7 @@ export const useSurvey = defineStore('survey', {
         mode: 'manual',
       });
 
-      return id;
+      return meal.id;
     },
 
     addMealFlag(mealId: string, flag: MealFlag | MealFlag[]) {

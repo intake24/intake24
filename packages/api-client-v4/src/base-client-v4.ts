@@ -97,12 +97,10 @@ export class BaseClientV4 {
 
           await this.refresh();
 
-          const response2 = (await this.requestQueue.add(async () =>
-            this.rawClient.request({
-              ...response.config,
-              headers: { ...response.config.headers, Authorization: `Bearer ${this.accessToken}` },
-            }),
-          )) as AxiosResponse;
+          const response2 = await this.rawClient.request({
+            ...response.config,
+            headers: { ...response.config.headers, Authorization: `Bearer ${this.accessToken}` },
+          });
 
           if (response2.status === HttpStatusCode.Unauthorized)
             throw new Error('Access token rejected by the API server again after refreshing.');
@@ -140,6 +138,7 @@ export class BaseClientV4 {
 
       if (response.status === HttpStatusCode.Ok) {
         this.accessToken = response.data.accessToken;
+        this.setRefreshTokenFromResponse(response);
       }
       else if (response.status === HttpStatusCode.Unauthorized) {
         this.logger.debug('Cached refresh token rejected by the API server. Trying to login.');
@@ -160,8 +159,12 @@ export class BaseClientV4 {
   async refresh(): Promise<void> {
     if (this.refreshRequest === undefined) {
       this.refreshRequest = this.refreshImpl();
-      await this.refreshRequest;
-      this.refreshRequest = undefined;
+      try {
+        await this.refreshRequest;
+      }
+      finally {
+        this.refreshRequest = undefined;
+      }
     }
     else {
       return this.refreshRequest;
@@ -225,8 +228,12 @@ export class BaseClientV4 {
     this.logger.info('Trying to logging in');
     if (this.loginRequest === undefined) {
       this.loginRequest = this.loginImpl();
-      await this.loginRequest;
-      this.loginRequest = undefined;
+      try {
+        await this.loginRequest;
+      }
+      finally {
+        this.loginRequest = undefined;
+      }
     }
     else {
       return this.loginRequest;

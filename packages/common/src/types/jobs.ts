@@ -1,10 +1,10 @@
 import type { SurveyState } from '../surveys';
 
-import { endOfDay, startOfDay } from 'date-fns';
 import { pick } from 'lodash-es';
 import { z } from 'zod';
 
 import { searchSortingAlgorithms } from '../surveys/search-settings';
+import { endOfCalendarDay, startOfCalendarDay, timeZone } from '../util/time';
 import { bigIntString, normalizedEmail } from './common';
 import { packageExportOptions, packageFileTypes, uploadFileId } from './http/admin/io';
 
@@ -145,27 +145,33 @@ export const ResourceExport = z.object({
 export const SurveyAuthUrlsExport = z.object({
   surveyId: bigIntString,
 });
+// TODO: Fix this - multiform data are not cleaned of empty strings
+const calendarDay = z.union([
+  z.string().length(0).transform(() => undefined),
+  z.iso.date(),
+  // survey start/end dates are stored as UTC midnight
+  z.coerce.date().transform(val => val.toISOString().substring(0, 10)),
+]).nullish().transform(val => val ?? undefined);
+
 export const SurveyDataExport = z.object({
   id: z.union([
     z.string(),
     z.array(z.string()),
   ]).optional(),
   surveyId: bigIntString,
-  // TODO: Fix this - multiform data are not cleaned of empty strings
-  startDate: z.union([
-    z.string().length(0).transform(val => val || undefined),
-    z.coerce.date(),
-  ]).nullish().transform(val => val
-    ? startOfDay(val)
-    : undefined),
-  endDate: z.union([
-    z.string().length(0).transform(val => val || undefined),
-    z.coerce.date(),
-  ]).nullish().transform(val => val
-    ? endOfDay(val)
-    : undefined),
+  startDate: calendarDay,
+  endDate: calendarDay,
+  timeZone: timeZone.default('UTC'),
   userId: bigIntString.optional(),
-});
+}).transform(({ startDate, endDate, ...params }) => ({
+  ...params,
+  startDate: startDate
+    ? startOfCalendarDay(startDate, params.timeZone)
+    : undefined,
+  endDate: endDate
+    ? endOfCalendarDay(endDate, params.timeZone)
+    : undefined,
+}));
 
 const baseSurveyEventNotification = z.object({
   surveyId: bigIntString,
@@ -579,6 +585,7 @@ export const defaultJobsParams: JobParams = {
     surveyId: '',
     startDate: undefined,
     endDate: undefined,
+    timeZone: 'UTC',
     userId: undefined,
   },
   SurveyEventNotification: {

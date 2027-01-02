@@ -14,6 +14,7 @@ import inputComplexity from './input-complexity/index.test';
 import jobs from './jobs/index.test';
 import password from './password/index.test';
 import portionSizes from './portion-sizes/index.test';
+import services from './services/index.test';
 import subscriptions from './subscriptions/index.test';
 import surveys from './surveys/index.test';
 import user from './user/index.test';
@@ -63,6 +64,7 @@ describe('api', () => {
   describe('/api/admin', admin);
 
   describe('jobs', jobs);
+  describe('services', services);
 
   afterAll(async () => {
     await suite.close();

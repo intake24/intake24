@@ -1,6 +1,6 @@
 import type { DefaultLocaleMessageSchema } from 'vue-i18n';
 
-import type { Dictionary, LocaleTranslation, RequiredLocaleTranslation } from '@intake24/common/types';
+import type { Dictionary, LocaleTranslation } from '@intake24/common/types';
 
 import dompurify from 'dompurify';
 import { has } from 'lodash-es';
@@ -12,7 +12,6 @@ export type LocaleContentOptions = {
   path?: string;
   params?: Dictionary<string | number>;
   sanitize?: boolean;
-  force?: boolean;
 };
 
 export function sanitizeParams(content: Dictionary<string | number>) {
@@ -49,11 +48,11 @@ export function sanitizeMessages<T>(value: T): T {
 
 export function createTranslate(i18n: ReturnType<typeof useI18nLib<DefaultLocaleMessageSchema, 'en' | string>>) {
   return (
-    content?: LocaleTranslation | RequiredLocaleTranslation | string,
+    content?: LocaleTranslation | string,
     options: LocaleContentOptions = {},
   ) => {
     const { t, locale, messages } = i18n;
-    const { path, sanitize = false, force = false } = options;
+    const { path, sanitize = false } = options;
     let { params = {} } = options;
 
     if (sanitize)
@@ -84,9 +83,7 @@ export function createTranslate(i18n: ReturnType<typeof useI18nLib<DefaultLocale
     if (path && has(messages.value.en, path))
       return t(path, params);
 
-    return force
-      ? replaceParams(Object.values(content ?? {}).at(0) || '', params)
-      : '';
+    return replaceParams(Object.values(content ?? {}).find(Boolean) ?? '', params);
   };
 }
 

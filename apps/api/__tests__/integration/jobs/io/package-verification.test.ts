@@ -266,7 +266,7 @@ export default () => {
         expect(fileError?.key).toBe('io.verification.schemaError');
         expect(fileError?.params).toEqual({
           path: 'version',
-          errors: 'Invalid input: expected string, received undefined',
+          errors: 'Invalid option: expected one of "2.0"|"2.1"',
         });
       }
     });

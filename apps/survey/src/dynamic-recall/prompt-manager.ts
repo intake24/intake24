@@ -13,7 +13,7 @@ import type { CustomData, FoodBuilderState, FoodSection, FoodState, MealSection,
 import type { SchemeEntryResponse } from '@intake24/common/types/http';
 
 import { conditionOps, foodCompletionStateOptions, standardUserFields } from '@intake24/common/prompts';
-import { mealSections, resolveMealGaps } from '@intake24/common/surveys';
+import { mealSections, netPortionWeight, resolveMealGaps } from '@intake24/common/surveys';
 import {
   asServedComplete,
   cerealComplete,
@@ -59,7 +59,7 @@ import { filterFoodsForFoodSelectionPrompt, filterForAddonFoods, filterMealsForA
 
 function foodEnergy(energy: number, food: FoodState): number {
   if (food.linkedFoods.length)
-    energy += food.linkedFoods.reduce(foodEnergy, energy);
+    energy = food.linkedFoods.reduce(foodEnergy, energy);
 
   if (food.type !== 'encoded-food' || !food.portionSize)
     return energy;
@@ -71,7 +71,7 @@ function foodEnergy(energy: number, food: FoodState): number {
   if (leftoversWeight === null || servingWeight === null)
     return energy;
 
-  energy += (kcalPer100g * (servingWeight - leftoversWeight)) / 100;
+  energy += (kcalPer100g * netPortionWeight(servingWeight, leftoversWeight)) / 100;
 
   return energy;
 }
@@ -98,7 +98,7 @@ function surveyMealCount(property: NumberOfMealsProperty) {
 function foodCount(property: NumberOfFoodsProperty) {
   return (count: number, food: FoodState): number => {
     if (food.linkedFoods.length)
-      count += food.linkedFoods.reduce(foodDrinks, count);
+      count = food.linkedFoods.reduce(foodCount(property), count);
 
     const { flag, type, tag, category } = property.check;
 
@@ -123,7 +123,7 @@ function surveyFoodCount(property: NumberOfFoodsProperty) {
 
 function foodDrinks(count: number, food: FoodState): number {
   if (food.linkedFoods.length)
-    count += food.linkedFoods.reduce(foodDrinks, count);
+    count = food.linkedFoods.reduce(foodDrinks, count);
 
   return food.type === 'encoded-food' && food.data.categories.includes('DRNK')
     ? count + 1

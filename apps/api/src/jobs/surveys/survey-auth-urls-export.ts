@@ -89,6 +89,9 @@ export default class SurveyAuthUrlsExport extends BaseJob<'SurveyAuthUrlsExport'
 
     const aliases = UserSurveyAlias.findAllWithStream({
       where: { surveyId },
+      order: [
+        ['id', 'ASC'],
+      ],
     });
     const transform = new Transform(
       {

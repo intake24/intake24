@@ -22,6 +22,7 @@ import { detailMixin } from '@intake24/admin/components/entry';
 import { Jobs } from '@intake24/admin/components/jobs';
 import { useEntry, useEntryFetch } from '@intake24/admin/composables';
 import { surveyJobs as types } from '@intake24/common/types';
+import { localTimeZone } from '@intake24/common/util';
 
 export default defineComponent({
   name: 'SurveyTasks',
@@ -40,6 +41,7 @@ export default defineComponent({
         surveyId: props.id,
         startDate: entry.value.startDate,
         endDate: entry.value.endDate,
+        timeZone: localTimeZone(),
       },
       SurveyNutrientsRecalculation: {
         surveyId: props.id,

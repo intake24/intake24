@@ -11,7 +11,7 @@ import { authenticatedUserKey } from '@intake24/api/http/rate-limit';
 import ioc from '@intake24/api/ioc';
 import { contract } from '@intake24/common/contracts';
 import { flattenSchemeWithSection, groupSchemeMultiPrompts, isMealSection } from '@intake24/common/surveys';
-import { merge } from '@intake24/common/util';
+import { escapeLike, merge } from '@intake24/common/util';
 import { FAQ, SplitWord, Survey } from '@intake24/db';
 
 export function surveyRespondent() {
@@ -33,7 +33,9 @@ export function surveyRespondent() {
             association: 'surveys',
             attributes: ['id'],
             where: {
-              slug: { [Op.iLike]: slug },
+              slug: {
+                [Op.iLike]: escapeLike(slug),
+              },
             },
           },
         ],
@@ -192,10 +194,10 @@ export function surveyRespondent() {
         },
       };
     },
-    userInfo: async ({ params: { slug }, query: { tzOffset }, req }) => {
+    userInfo: async ({ params: { slug }, query: { tz }, req }) => {
       const { userId } = req.scope.cradle.user;
 
-      const userResponse = await req.scope.cradle.surveyService.userInfo(slug, userId, tzOffset);
+      const userResponse = await req.scope.cradle.surveyService.userInfo(slug, userId, tz);
 
       return { status: 200, body: userResponse };
     },
@@ -295,12 +297,12 @@ export function surveyRespondent() {
       headers: { 'user-agent': userAgent },
       body: { submission },
       params: { slug },
-      query: { tzOffset },
+      query: { tz },
       req,
     }) => {
       const { userId } = req.scope.cradle.user;
 
-      const followUpInfo = await req.scope.cradle.surveySubmissionService.submit(slug, userId, { ...submission, userAgent }, tzOffset);
+      const followUpInfo = await req.scope.cradle.surveySubmissionService.submit(slug, userId, { ...submission, userAgent }, tz);
 
       return { status: 200, body: followUpInfo };
     },

@@ -174,7 +174,11 @@ export function standardUnit() {
             where: where(
               literal(`parameters`),
               '@>',
-              `{"units":[{"name": "${standardUnit.code}"}]}`,
+              JSON.stringify({
+                units: [
+                  { name: standardUnit.code },
+                ],
+              }),
             ),
           }),
           FoodPortionSizeMethod.findOne({
@@ -188,7 +192,11 @@ export function standardUnit() {
             where: where(
               literal(`parameters`),
               '@>',
-              `{"units":[{"name": "${standardUnit.code}"}]}`,
+              JSON.stringify({
+                units: [
+                  { name: standardUnit.code },
+                ],
+              }),
             ),
           }),
         ]);
@@ -233,7 +241,11 @@ export function standardUnit() {
               where: where(
                 literal(`parameters`),
                 '@>',
-                `{"units":[{"name": "${standardUnit.code}"}]}`,
+                JSON.stringify({
+                  units: [
+                    { name: standardUnit.code },
+                  ],
+                }),
               ),
               required: true,
             },
@@ -285,7 +297,11 @@ export function standardUnit() {
               where: where(
                 literal(`parameters`),
                 '@>',
-                `{"units":[{"name": "${standardUnit.code}"}]}`,
+                JSON.stringify({
+                  units: [
+                    { name: standardUnit.code },
+                  ],
+                }),
               ),
               required: true,
             },

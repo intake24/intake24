@@ -30,14 +30,17 @@ export default class PackageVerification extends BaseJob<'PackageVerification', 
 
   private readonly servicesConfig;
 
+  private readonly kyselyDb;
+
   protected userId!: string;
 
-  constructor({ logger, globalAclService, fsConfig, servicesConfig }: Pick<IoC, 'logger' | 'globalAclService' | 'fsConfig' | 'servicesConfig'>) {
+  constructor({ logger, globalAclService, fsConfig, servicesConfig, kyselyDb }: Pick<IoC, 'logger' | 'globalAclService' | 'fsConfig' | 'servicesConfig' | 'kyselyDb'>) {
     super({ logger });
 
     this.globalAclService = globalAclService;
     this.fsConfig = fsConfig;
     this.servicesConfig = servicesConfig;
+    this.kyselyDb = kyselyDb;
   }
 
   public async run(job: Job): Promise<PackageContentsSummary> {
@@ -70,6 +73,7 @@ export default class PackageVerification extends BaseJob<'PackageVerification', 
   private async verifyPackage(): Promise<PackageContentsSummary> {
     const { fileId } = this.params;
     const uploadedPath = await safeResolveUploadedFilePath(this.fsConfig.local.uploads, fileId);
+    const languages = await this.kyselyDb.system.selectFrom('languages').select('code').execute();
 
     const context: PackageHandlerContext = {
       fileId,
@@ -79,6 +83,7 @@ export default class PackageVerification extends BaseJob<'PackageVerification', 
       logger: this.logger,
       globalAclService: this.globalAclService,
       servicesConfig: this.servicesConfig,
+      languageCodes: new Set(languages.map(({ code }) => code)),
     };
 
     const handler = this.createPackageHandler(context);

@@ -8,7 +8,7 @@ import type { SurveySubmissionMissingFoodCreationAttributes } from '@intake24/db
 import { z } from 'zod';
 
 import { requiredLocaleTranslationWithLimit } from '../types/common';
-import { time } from '../util';
+import { time, timeZone } from '../util';
 
 export const staticSurveyFlag = [
 ] as const;
@@ -209,6 +209,7 @@ export const surveyState = z.object({
   startTime: z.coerce.date().nullable(),
   endTime: z.coerce.date().nullable(),
   submissionTime: z.coerce.date().nullable(),
+  timeZone: timeZone.optional(),
   uxSessionId: z.uuid(),
   userAgent: z.string().nullish(),
   flags: surveyFlag.array(),

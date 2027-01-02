@@ -116,7 +116,8 @@ import { computed, defineComponent } from 'vue';
 import { formMixin } from '@intake24/admin/components/entry';
 import { jobParams } from '@intake24/admin/components/jobs';
 import { useDateTime, useEntry, useEntryFetch, useEntryForm } from '@intake24/admin/composables';
-import { defaultJobsParams, jobTypes } from '@intake24/common/types';
+import { defaultJobsParams as commonJobsParams, jobTypes } from '@intake24/common/types';
+import { localTimeZone } from '@intake24/common/util';
 import { ConfirmDialog, useI18n } from '@intake24/ui';
 
 const cronPresetValues = {
@@ -145,6 +146,14 @@ export default defineComponent({
 
   setup(props) {
     const { i18n } = useI18n();
+
+    const defaultJobsParams = {
+      ...commonJobsParams,
+      SurveyDataExport: {
+        ...commonJobsParams.SurveyDataExport,
+        timeZone: localTimeZone(),
+      },
+    };
 
     const loadCallback = (data: TaskResponse) => {
       const { params, ...rest } = data;

@@ -70,6 +70,15 @@ export default () => {
       });
     });
 
+    it('should return 400 when copying locale onto itself', async () => {
+      await suite.sharedTests.assertInvalidInput('post', `${baseUrl}/${sourceLocaleId}/tasks`, ['params.sourceLocaleId'], {
+        input: {
+          ...input,
+          params: { ...input.params, localeId: sourceLocaleId },
+        },
+      });
+    });
+
     it(`should return 404 when record doesn't exist`, async () => {
       await suite.sharedTests.assertMissingRecord('post', invalidUrl, { input });
     });

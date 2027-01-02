@@ -1,7 +1,7 @@
 import type ExcelJS from 'exceljs';
 import type z from 'zod';
 
-import type { Dictionary } from '@intake24/common/types';
+import type { Dictionary, LocaleTranslationStrict } from '@intake24/common/types';
 
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -9,6 +9,7 @@ import { pipeline } from 'node:stream/promises';
 import ExcelJSWorkbook from 'exceljs';
 import { parseString } from 'fast-csv';
 
+import { localisedHeader, parseLocalisedHeader } from '../xlsx-format-constants';
 import { getFileValidationErrorMessages } from './validate-json-files';
 
 export type XlsxHeaderSpec = {
@@ -20,6 +21,7 @@ export type XlsxHeaderSpec = {
 type XlsxParsedHeaders = {
   headerIndices: Map<string, number>;
   headerNamesByIndex: Map<number, string>;
+  localisedColumns: Map<string, Map<string, number>>;
 };
 
 export type XlsxFileContext = {
@@ -213,10 +215,14 @@ export class XlsxWorkbookReader {
     return data;
   }
 
+  /**
+   * `localisedHeaders` are base names of per-language columns following the fixed `expectedHeaders`,
+   * e.g. "Generic name" matches "Generic name (en)", "Generic name (pt-BR)" etc.
+   */
   getWorksheetReader(
     sheetName: string,
     expectedHeaders: XlsxHeaderSpec[],
-    headerRowNumber = 1,
+    { localisedHeaders = [], headerRowNumber = 1 }: { localisedHeaders?: string[]; headerRowNumber?: number } = {},
   ): XlsxWorksheetReader | undefined {
     const worksheet = this.getWorksheet(sheetName);
 
@@ -224,22 +230,31 @@ export class XlsxWorkbookReader {
       return undefined;
 
     const sheetContext: XlsxSheetContext = { ...this.fileContext, sheetName: worksheet.name };
-    const headers = this.parseHeaders(sheetContext, worksheet, expectedHeaders, headerRowNumber);
+    const headers = this.parseHeaders(sheetContext, worksheet, expectedHeaders, localisedHeaders, headerRowNumber);
 
     if (!headers)
       return undefined;
 
-    return new XlsxWorksheetReader(sheetContext, worksheet, headers.headerIndices, headers.headerNamesByIndex, this.addValidationError);
+    return new XlsxWorksheetReader(
+      sheetContext,
+      worksheet,
+      headers.headerIndices,
+      headers.headerNamesByIndex,
+      headers.localisedColumns,
+      this.addValidationError,
+    );
   }
 
   private parseHeaders(
     context: XlsxSheetContext,
     worksheet: ExcelJS.Worksheet,
     expectedHeaders: XlsxHeaderSpec[],
-    rowNumber = 1,
+    localisedHeaders: string[],
+    rowNumber: number,
   ): XlsxParsedHeaders | undefined {
     const headerIndices = new Map<string, number>();
     const headerNamesByIndex = new Map<number, string>();
+    const localisedColumns = new Map<string, Map<string, number>>();
     const row = worksheet.getRow(rowNumber);
     let colNumber = 1;
     let valid = true;
@@ -273,8 +288,64 @@ export class XlsxWorkbookReader {
       colNumber++;
     }
 
+    if (localisedHeaders.length) {
+      const basesByNormalisedName = new Map(localisedHeaders.map(base => [
+        XlsxWorkbookReader.normaliseHeader(base),
+        base,
+      ]));
+
+      for (const base of localisedHeaders)
+        localisedColumns.set(base, new Map());
+
+      for (; colNumber <= row.cellCount; colNumber++) {
+        const actualName = cellAsString(row.getCell(colNumber));
+
+        if (!actualName)
+          continue;
+
+        const parsed = parseLocalisedHeader(actualName);
+        const base = parsed && basesByNormalisedName.get(XlsxWorkbookReader.normaliseHeader(parsed.base));
+        const languageColumns = base && localisedColumns.get(base);
+
+        if (!parsed || !languageColumns || languageColumns.has(parsed.language)) {
+          this.addValidationError(
+            {
+              ...context,
+              rowNumber,
+              columnName: actualName,
+              columnIndex: excelColumnIndex(colNumber),
+            },
+            'invalidHeader',
+            { actualHeader: actualName },
+          );
+          valid = false;
+          continue;
+        }
+
+        languageColumns.set(parsed.language, colNumber);
+        headerNamesByIndex.set(colNumber, actualName);
+      }
+
+      for (const [base, languageColumns] of localisedColumns) {
+        if (languageColumns.size)
+          continue;
+
+        this.addValidationError(
+          {
+            ...context,
+            rowNumber,
+            columnName: localisedHeader(base, 'en'),
+            columnIndex: excelColumnIndex(colNumber),
+          },
+          'missingColumn',
+          { actualHeader: '' },
+        );
+        valid = false;
+      }
+    }
+
     return valid
-      ? { headerIndices, headerNamesByIndex }
+      ? { headerIndices, headerNamesByIndex, localisedColumns }
       : undefined;
   }
 
@@ -289,6 +360,7 @@ export class XlsxWorksheetReader {
     private readonly worksheet: ExcelJS.Worksheet,
     private readonly headerIndices: Map<string, number>,
     private readonly headerNamesByIndex: Map<number, string>,
+    private readonly localisedColumns: Map<string, Map<string, number>>,
     private readonly addValidationError: XlsxValidationErrorLogger,
   ) {}
 
@@ -412,6 +484,32 @@ export class XlsxWorksheetReader {
       this.logValidationError(this.cellContextForColumnIndex(rowNumber, columnIndex), 'cellInvalidValue', { expected: 'JSON', value });
       return undefined;
     }
+  }
+
+  /**
+   * Reads per-language cells of `localisedHeader` columns, omitting empty ones. At least one language must be non-empty.
+   */
+  cellsAsTranslation(rowNumber: number, localisedHeader: string): LocaleTranslationStrict | undefined {
+    const languageColumns = this.localisedColumns.get(localisedHeader);
+
+    if (!languageColumns)
+      throw new Error(`Missing localised columns "${localisedHeader}" in sheet "${this.worksheet.name}" -- this should have been detected earlier`);
+
+    const translation: LocaleTranslationStrict = {};
+
+    for (const [language, columnIndex] of languageColumns) {
+      const value = this.cellAsOptionalString(rowNumber, columnIndex);
+      if (value !== undefined)
+        translation[language] = value;
+    }
+
+    if (!Object.keys(translation).length) {
+      const [firstColumnIndex] = languageColumns.values();
+      this.logValidationError(this.cellContextForColumnIndex(rowNumber, firstColumnIndex), 'cellCannotBeEmpty');
+      return undefined;
+    }
+
+    return translation;
   }
 
   private columnName(columnIndex: number): string {

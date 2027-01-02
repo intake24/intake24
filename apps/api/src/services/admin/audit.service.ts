@@ -162,7 +162,7 @@ function auditService({ cache, kyselyDb }: Pick<IoC, 'cache' | 'kyselyDb'>) {
     }));
   }
 
-  function getLinkAuditLogSql(eb: ExpressionBuilder<AuditDB, 'auditLog'>, { table, fk, pk }: AuditTableLinks, value: string) {
+  function getLinkAuditLogSql(eb: ExpressionBuilder<AuditDB, never>, { table, fk, pk }: AuditTableLinks, value: string) {
     return eb
       .selectFrom('auditLog')
       .selectAll()

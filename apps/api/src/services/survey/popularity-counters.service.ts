@@ -1,48 +1,38 @@
 import type { IoC } from '@intake24/api/ioc';
 
-import { PAOccurrence, PopularityCounter } from '@intake24/db';
+import { sql } from 'kysely';
 
 export default class PopularityCountersService {
-  private readonly db;
+  private readonly kyselyDb;
   private readonly logger;
 
-  constructor({ logger, db }: Pick<IoC, 'logger' | 'db'>) {
+  constructor({ logger, kyselyDb }: Pick<IoC, 'logger' | 'kyselyDb'>) {
     this.logger = logger;
-    this.db = db;
+    this.kyselyDb = kyselyDb;
   }
 
-  private static countOccurrences(foodCodes: string[]): Record<string, number> {
+  // Sorted so concurrent upserts lock rows in the same order and cannot deadlock each other.
+  private static countOccurrences(foodCodes: string[]): [string, number][] {
     const result: Record<string, number> = {};
 
     for (const code of foodCodes)
       result[code] = (result[code] ?? 0) + 1;
 
-    return result;
+    return Object.entries(result).sort(([a], [b]) => a.localeCompare(b));
   }
 
   public async updateGlobalCounters(foodCodes: string[]): Promise<void> {
     const occurrences = PopularityCountersService.countOccurrences(foodCodes);
-    return this.db.system.transaction(async (tx) => {
-      const counters = await PopularityCounter.findAll({
-        where: { foodCode: foodCodes },
-        transaction: tx,
-      });
+    if (!occurrences.length)
+      return;
 
-      const currentCounts = Object.fromEntries(counters.map(row => [row.foodCode, row.counter]));
-
-      for (const foodCode in occurrences) {
-        const count = currentCounts[foodCode];
-        if (count)
-          occurrences[foodCode] += count;
-      }
-
-      const updates = Object.entries(occurrences).map(e => ({ foodCode: e[0], counter: e[1] }));
-
-      await PopularityCounter.bulkCreate(updates, {
-        updateOnDuplicate: ['counter'],
-        transaction: tx,
-      });
-    });
+    await this.kyselyDb.system
+      .insertInto('popularityCounters')
+      .values(occurrences.map(([foodCode, counter]) => ({ foodCode, counter })))
+      .onConflict(oc => oc
+        .column('foodCode')
+        .doUpdateSet({ counter: sql`popularity_counters.counter + excluded.counter` }))
+      .execute();
   }
 
   /*
@@ -51,33 +41,15 @@ export default class PopularityCountersService {
   */
   public async updateLocalCounters(localeId: string, foodCodes: string[]): Promise<void> {
     const occurrences = PopularityCountersService.countOccurrences(foodCodes);
+    if (!occurrences.length)
+      return;
 
-    return this.db.system.transaction(async (transaction) => {
-      const counters = await PAOccurrence.findAll({
-        where: { localeId, foodCode: foodCodes },
-        transaction,
-      });
-
-      const currentCounts = Object.fromEntries(
-        counters.map(row => [row.foodCode, row.occurrences]),
-      );
-
-      for (const k in occurrences) {
-        const count = currentCounts[k];
-        if (count)
-          occurrences[k] += count;
-      }
-
-      const updates = Object.entries(occurrences).map(([foodCode, occurrences]) => ({
-        localeId,
-        foodCode,
-        occurrences,
-      }));
-
-      await PAOccurrence.bulkCreate(updates, {
-        updateOnDuplicate: ['occurrences'],
-        transaction,
-      });
-    });
+    await this.kyselyDb.system
+      .insertInto('pairwiseAssociationsOccurrences')
+      .values(occurrences.map(([foodCode, count]) => ({ localeId, foodCode, occurrences: count })))
+      .onConflict(oc => oc
+        .columns(['localeId', 'foodCode'])
+        .doUpdateSet({ occurrences: sql`pairwise_associations_occurrences.occurrences + excluded.occurrences` }))
+      .execute();
   }
 }

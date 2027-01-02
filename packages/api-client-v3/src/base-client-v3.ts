@@ -22,7 +22,7 @@ export class BaseClientV3 {
   private readonly requestLimit;
 
   private signInRequest?: Promise<void>;
-  private refreshRequest?: Promise<RefreshResponseV3>;
+  private refreshRequest?: Promise<void>;
 
   public constructor(
     apiBaseUrl: string,
@@ -79,12 +79,10 @@ export class BaseClientV3 {
 
           await this.refresh();
 
-          const response2 = await this.requestLimit(() =>
-            this.rawClient.request({
-              ...response.config,
-              headers: { ...response.config.headers, 'X-Auth-Token': this.accessToken },
-            }),
-          );
+          const response2 = await this.rawClient.request({
+            ...response.config,
+            headers: { ...response.config.headers, 'X-Auth-Token': this.accessToken },
+          });
 
           if (response2.status === HttpStatusCode.Unauthorized)
             throw new Error('Access token rejected by the API server again after refreshing.');
@@ -101,7 +99,7 @@ export class BaseClientV3 {
     );
   }
 
-  private async refreshImpl(): Promise<RefreshResponseV3> {
+  private async refreshImpl(): Promise<void> {
     this.logger.debug('Refreshing access token');
 
     if (this.refreshToken === undefined) {
@@ -124,11 +122,9 @@ export class BaseClientV3 {
 
       await this.signIn();
 
-      const response2 = await this.requestLimit(() =>
-        this.rawClient.post<RefreshResponseV3>('/refresh', undefined, {
-          headers: { 'X-Auth-Token': this.refreshToken },
-        }),
-      );
+      const response2 = await this.rawClient.post<RefreshResponseV3>('/refresh', undefined, {
+        headers: { 'X-Auth-Token': this.refreshToken },
+      });
 
       if (response2.status === HttpStatusCode.Ok)
         this.accessToken = response2.data.accessToken;
@@ -140,16 +136,17 @@ export class BaseClientV3 {
     else {
       throw new Error(`Unexpected status code: ${response.status}`);
     }
-
-    return response.data;
   }
 
-  private async refresh(): Promise<RefreshResponseV3> {
+  private async refresh(): Promise<void> {
     if (this.refreshRequest === undefined) {
       this.refreshRequest = this.refreshImpl();
-      const response = await this.refreshRequest;
-      this.refreshRequest = undefined;
-      return response;
+      try {
+        await this.refreshRequest;
+      }
+      finally {
+        this.refreshRequest = undefined;
+      }
     }
     else {
       return this.refreshRequest;
@@ -190,8 +187,12 @@ export class BaseClientV3 {
   private async signIn(): Promise<void> {
     if (this.signInRequest === undefined) {
       this.signInRequest = this.signInImpl();
-      await this.signInRequest;
-      this.signInRequest = undefined;
+      try {
+        await this.signInRequest;
+      }
+      finally {
+        this.signInRequest = undefined;
+      }
     }
     else {
       return this.signInRequest;
