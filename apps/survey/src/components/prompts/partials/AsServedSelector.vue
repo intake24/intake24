@@ -102,7 +102,7 @@
         :confirm="false"
         :description="accessibleActiveWeightFactor"
         :label-key="accessibleTotalLabelKey"
-        :label-weight="adjustedWeight"
+        :label-weight="displayWeight"
         :max="isMaxPortionSelected ? maxPortionQuantity : 1"
         :min="isMinPortionSelected ? 0.25 : 1"
         @update:valid="updateQuantityValidity"
@@ -127,7 +127,7 @@ import type { EncodedFood, SelectedAsServedImage } from '@intake24/common/survey
 import type { AsServedSetResponse } from '@intake24/common/types/http/foods';
 
 import { deepEqual } from 'fast-equals';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { ImagePlaceholder } from '@intake24/survey/components/elements';
 import { useI18n } from '@intake24/ui';
@@ -295,6 +295,12 @@ const accessibleActiveWeightFactor = computed(() => {
   return '';
 });
 
+const effectiveQuantityValidity = computed(() =>
+  accessibleActiveWeightFactor.value ? portionQuantityValid.value : true,
+);
+
+watch(effectiveQuantityValidity, value => emit('update:valid', value), { immediate: true });
+
 const firstThumbnail = computed(() => {
   if (objectIdx.value === undefined)
     return '';
@@ -337,8 +343,10 @@ const adjustedWeight = computed(() => {
     throw new Error('adjustedWeight was read before a portion was selected');
 
   const { weight } = asServedData.value.images[objectIdx.value];
-  return Math.round(weight * portionQuantity.value);
+  return weight * portionQuantity.value;
 });
+
+const displayWeight = computed(() => Math.round(adjustedWeight.value));
 
 function initSelection() {
   if (!asServedData.value || objectIdx.value !== undefined)
@@ -431,7 +439,6 @@ function updateWeightFactor(value: number) {
 
 function updateQuantityValidity(value: boolean) {
   portionQuantityValid.value = value;
-  emit('update:valid', value);
 };
 
 function isSelected(idx: number) {
