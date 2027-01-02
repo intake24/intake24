@@ -97,14 +97,15 @@
     </v-row>
     <v-row v-if="accessibleActiveWeightFactor">
       <quantity-card-accessible
+        :key="objectIdx"
         v-model="portionQuantity"
         :confirm="false"
         :description="accessibleActiveWeightFactor"
-        label-key="prompts.asServed.accessible.total"
+        :label-key="accessibleTotalLabelKey"
         :label-weight="adjustedWeight"
         :max="isMaxPortionSelected ? maxPortionQuantity : 1"
         :min="isMinPortionSelected ? 0.25 : 1"
-        @update:valid="portionQuantityValid = $event"
+        @update:valid="updateQuantityValidity"
       />
     </v-row>
     <v-row>
@@ -166,7 +167,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['confirm', 'update:modelValue']);
+const emit = defineEmits(['confirm', 'update:modelValue', 'update:valid']);
 
 const { i18n: { t } } = useI18n();
 
@@ -271,13 +272,25 @@ const isMaxPortionSelected = computed(() => {
   return totalImages > 0 && (objectIdx.value === totalImages - 1);
 });
 
+const accessibleTotalLabelKey = computed(() =>
+  props.type === 'leftovers'
+    ? 'prompts.asServed.accessible.leftoversTotal'
+    : 'prompts.asServed.accessible.total',
+);
+
 const accessibleActiveWeightFactor = computed(() => {
   if (props.selectorStyle === 'accessible') {
-    if (isMinPortionSelected.value)
-      return t('prompts.asServed.accessible.description.min');
+    if (isMinPortionSelected.value) {
+      return props.type === 'leftovers'
+        ? t('prompts.asServed.accessible.description.leftovers.min')
+        : t('prompts.asServed.accessible.description.min');
+    }
 
-    if (isMaxPortionSelected.value)
-      return t('prompts.asServed.accessible.description.max');
+    if (isMaxPortionSelected.value) {
+      return props.type === 'leftovers'
+        ? t('prompts.asServed.accessible.description.leftovers.max')
+        : t('prompts.asServed.accessible.description.max');
+    }
   }
   return '';
 });
@@ -414,6 +427,11 @@ function updateSelection(value: number) {
 function updateWeightFactor(value: number) {
   weightFactorProps.value.modelValue = value;
   update();
+};
+
+function updateQuantityValidity(value: boolean) {
+  portionQuantityValid.value = value;
+  emit('update:valid', value);
 };
 
 function isSelected(idx: number) {

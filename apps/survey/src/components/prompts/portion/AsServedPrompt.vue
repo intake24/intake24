@@ -27,11 +27,11 @@
             </template>
           </i18n-t>
           <template #actions>
-            <expansion-panel-actions :valid="state.servingImageConfirmed">
+            <expansion-panel-actions :valid="servingValid">
               <quantity-badge
                 v-if="prompt.badges"
                 :amount="state.portionSize.serving?.weight"
-                :valid="state.servingImageConfirmed"
+                :valid="servingValid"
               />
             </expansion-panel-actions>
           </template>
@@ -47,6 +47,7 @@
             }"
             @confirm="confirmServing"
             @update:model-value="updateServing"
+            @update:valid="servingQuantityValid = $event"
           />
         </v-expansion-panel-text>
       </v-expansion-panel>
@@ -61,11 +62,11 @@
             </template>
           </i18n-t>
           <template #actions>
-            <expansion-panel-actions :valid="state.leftoversPrompt === false || state.leftoversImageConfirmed">
+            <expansion-panel-actions :valid="state.leftoversPrompt === false || leftoversValid">
               <quantity-badge
                 v-if="prompt.badges"
                 :amount="state.portionSize.leftovers?.weight"
-                :valid="state.leftoversImageConfirmed"
+                :valid="leftoversValid"
               />
             </expansion-panel-actions>
           </template>
@@ -90,6 +91,7 @@
               }"
               @confirm="confirmLeftovers"
               @update:model-value="updateLeftovers"
+              @update:valid="leftoversQuantityValid = $event"
             />
           </template>
         </v-expansion-panel-text>
@@ -197,6 +199,8 @@ const { foodName } = useFoodUtils(props);
 
 const state = ref(copy(props.modelValue));
 const quantityInputValid = ref(true);
+const servingQuantityValid = ref(true);
+const leftoversQuantityValid = ref(true);
 
 const multipleComponentName = computed(() => {
   const { multiple, asServedStyle } = props.prompt;
@@ -211,8 +215,12 @@ const multipleComponentName = computed(() => {
 });
 
 const leftoversEnabled = computed(() => props.prompt.leftovers && !!parameters.value.leftoversImageSet);
-const servingValid = computed(() => !!(state.value.portionSize.serving && state.value.servingImageConfirmed));
-const leftoversValid = computed(() => !!(state.value.portionSize.leftovers && state.value.leftoversImageConfirmed));
+const servingValid = computed(() =>
+  !!(state.value.portionSize.serving && state.value.servingImageConfirmed && servingQuantityValid.value),
+);
+const leftoversValid = computed(() =>
+  !!(state.value.portionSize.leftovers && state.value.leftoversImageConfirmed && leftoversQuantityValid.value),
+);
 const quantityValid = computed(() => {
   if (!props.prompt.multiple)
     return true;

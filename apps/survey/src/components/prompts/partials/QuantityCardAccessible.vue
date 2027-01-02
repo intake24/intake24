@@ -148,7 +148,7 @@ const inputLabelId = `${inputId}-label`;
 
 const wholeInputValue = ref<number | null>(Math.floor(currentValue.value));
 
-const currentFraction = computed(() => normalizeFraction(currentValue.value - Math.floor(currentValue.value)));
+const currentFraction = computed(() => currentValue.value - Math.floor(currentValue.value));
 
 const currentWhole = computed<number | null>({
   get: () => props.whole ? wholeInputValue.value : null,
@@ -167,7 +167,7 @@ const typedInput = computed(() => {
   const typedWhole = wholeInputValue.value ?? 0;
 
   return props.whole
-    ? normalizeFraction(typedWhole + currentFraction.value)
+    ? typedWhole + currentFraction.value
     : currentValue.value;
 });
 
@@ -199,7 +199,7 @@ const maxWhole = computed(() => Math.floor(props.max - currentFraction.value));
 
 function formatQuantity(value: number, fractionSeparator = ' ') {
   const wholeValue = Math.floor(value);
-  const fractionValue = normalizeFraction(value - wholeValue);
+  const fractionValue = value - wholeValue;
   const fraction = formatFraction(fractionValue);
 
   if (!fraction)
@@ -233,6 +233,7 @@ watch(isQuantityValid, value => emit('update:valid', value), { immediate: true }
 
 function setAll() {
   currentValue.value = props.max;
+  wholeInputValue.value = Math.floor(props.max);
   updateConfirmed(true);
 };
 
@@ -251,14 +252,9 @@ function changeValue(step: number) {
   // change out of range typed input to the nearest bound, otherwise increment/decrement by step
   currentValue.value = (clampedBase !== base)
     ? clampedBase
-    : clamp(normalizeFraction(base + step));
+    : clamp(base + step);
   wholeInputValue.value = Math.floor(currentValue.value);
 };
-
-function normalizeFraction(value: number) {
-  const normalized = Number(value.toFixed(2));
-  return normalized;
-}
 
 function updateConfirmed(value: boolean) {
   emit('update:confirmed', value);
@@ -330,7 +326,7 @@ watch(currentValue, (value) => {
 }
 
 /* error message font size increased for fraction symbol readability */
-.quantity-field .v-input__details .v-messages__message {
+.quantity-field :deep(.v-input__details .v-messages__message) {
   font-size: 1rem;
   line-height: 1.2;
 }

@@ -488,10 +488,15 @@
     "accessible": {
       "description": {
         "min": "If you had less than the portion, please select or enter the amount",
-        "max": "If you had more than the portion, please select or enter the amount"
+        "max": "If you had more than the portion, please select or enter the amount",
+        "leftovers": {
+          "min": "If you left less than the portion, please select or enter the amount",
+          "max": "If you left more than the portion, please select or enter the amount"
+        }
       },
       "selectedPortion": "Selected portion {portion}",
-      "total": "I had {quantity} of the selected portion ({weight} g)"
+      "total": "I had {quantity} of the selected portion ({weight} g)",
+      "leftoversTotal": "I left {quantity} of the selected portion ({weight} g)"
     }
   },
   "cereal": {
