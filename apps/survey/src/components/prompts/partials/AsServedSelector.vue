@@ -17,13 +17,17 @@
       </v-chip>
     </div>
     <as-served-weight-factor
+      v-if="selectorStyle === 'classic'"
       v-bind="weightFactorProps"
       @update:model-value="updateWeightFactor"
     />
   </v-img>
   <v-container class="px-0">
+    <p aria-atomic="true" aria-live="polite" class="sr-only" role="status">
+      {{ accessibleActiveWeightFactor }}
+    </p>
     <v-row v-if="asServedData" class="ga-1">
-      <v-col class="pa-1 rounded-lg" :class="{ 'border-primary-2': isLessWeightFactorActive }" cols="3" lg sm="2">
+      <v-col v-if="selectorStyle === 'classic'" class="pa-1 rounded-lg" :class="{ 'border-primary-2': isLessWeightFactorActive }" cols="3" lg sm="2">
         <v-card :disabled="isLessWeightFactorActive" @click="updateSelection(-1)">
           <v-img cover :src="firstThumbnail" />
           <v-overlay
@@ -57,7 +61,7 @@
         sm="2"
       >
         <v-card
-          :aria-label="labels.objects?.[idx]"
+          :aria-label="imageAriaLabel(idx)"
           tabindex="0"
           @click="setSelection(idx)"
           @keydown="onKeydown($event, idx)"
@@ -65,7 +69,7 @@
           <v-img cover :src="images.thumbnailUrl" />
         </v-card>
       </v-col>
-      <v-col v-if="showMoreWeightFactor" class="pa-1 rounded-lg" :class="{ 'border-primary-2': isMoreWeightFactorActive }" cols="3" lg sm="2">
+      <v-col v-if="selectorStyle === 'classic' && showMoreWeightFactor" class="pa-1 rounded-lg" :class="{ 'border-primary-2': isMoreWeightFactorActive }" cols="3" lg sm="2">
         <v-card :disabled="isMoreWeightFactorActive" @click="updateSelection(1)">
           <v-img cover :src="lastThumbnail" />
           <v-overlay
@@ -91,9 +95,22 @@
         </v-card>
       </v-col>
     </v-row>
+    <v-row v-if="accessibleActiveWeightFactor">
+      <quantity-card-accessible
+        :key="objectIdx"
+        v-model="portionQuantity"
+        :confirm="false"
+        :description="accessibleActiveWeightFactor"
+        :label-key="accessibleTotalLabelKey"
+        :label-weight="displayWeight"
+        :max="isMaxPortionSelected ? maxPortionQuantity : 1"
+        :min="isMinPortionSelected ? 0.25 : 1"
+        @update:valid="updateQuantityValidity"
+      />
+    </v-row>
     <v-row>
       <v-col class="px-1" cols="12" sm="auto">
-        <v-btn :block="$vuetify.display.mobile" color="primary" @click="confirm">
+        <v-btn :block="$vuetify.display.mobile" color="primary" :disabled="!!accessibleActiveWeightFactor && !portionQuantityValid" @click="confirm">
           {{ $t(`prompts.asServed.${type}.confirm`) }}
         </v-btn>
       </v-col>
@@ -110,11 +127,13 @@ import type { EncodedFood, SelectedAsServedImage } from '@intake24/common/survey
 import type { AsServedSetResponse } from '@intake24/common/types/http/foods';
 
 import { deepEqual } from 'fast-equals';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { ImagePlaceholder } from '@intake24/survey/components/elements';
+import { useI18n } from '@intake24/ui';
 
 import AsServedWeightFactor from './AsServedWeightFactor.vue';
+import QuantityCardAccessible from './QuantityCardAccessible.vue';
 import { useFetchImageData } from './use-fetch-image-data';
 import { useLabels } from './use-labels';
 
@@ -138,16 +157,24 @@ const props = defineProps({
     type: String as PropType<'serving' | 'leftovers'>,
     default: 'serving',
   },
+  selectorStyle: {
+    type: String as PropType<Prompts['as-served-prompt']['asServedStyle']>,
+    default: 'classic',
+  },
   modelValue: {
     type: Object as PropType<SelectedAsServedImage | null>,
     default: null,
   },
 });
 
-const emit = defineEmits(['confirm', 'update:modelValue']);
+const emit = defineEmits(['confirm', 'update:modelValue', 'update:valid']);
+
+const { i18n: { t } } = useI18n();
 
 const denominator = 4;
+const maxMultiplier = 5;
 const objectIdx = ref<number | undefined>(undefined);
+const portionQuantityValid = ref(true);
 
 const { imageData: asServedData } = useFetchImageData<AsServedSetResponse>({
   url: `portion-sizes/as-served-sets/${props.asServedSetId}`,
@@ -189,26 +216,31 @@ function lessWeightFactor(show: boolean, weight: number, modelValue?: number): W
   };
 }
 
+function maxMoreNumerator(weight: number) {
+  const limit = denominator * maxMultiplier;
+
+  if (!props.maxWeight)
+    return limit;
+
+  let numerator = denominator;
+  while (
+    ((numerator + 1) / denominator) * weight < props.maxWeight
+    && numerator < limit
+  ) {
+    numerator += 1;
+  }
+
+  return numerator;
+}
+
 function moreWeightFactor(show: boolean, weight: number, modelValue?: number): WeightFactorProps {
   let minNumerator = denominator + 1;
-  let maxNumerator = denominator * 5;
+  let maxNumerator = maxMoreNumerator(weight);
 
-  if (props.maxWeight) {
-    if ((minNumerator / denominator) * weight >= props.maxWeight) {
-      minNumerator = denominator;
-      maxNumerator = denominator;
-      modelValue = denominator;
-    }
-    else {
-      maxNumerator = denominator;
-
-      while (
-        ((maxNumerator + 1) / denominator) * weight < props.maxWeight
-        && maxNumerator <= denominator * 5
-      ) {
-        maxNumerator += 1;
-      }
-    }
+  if (props.maxWeight && (minNumerator / denominator) * weight >= props.maxWeight) {
+    minNumerator = denominator;
+    maxNumerator = denominator;
+    modelValue = denominator;
   }
 
   return {
@@ -233,6 +265,42 @@ const image = computed(() => {
 });
 const isLessWeightFactorActive = computed(() => weightFactorProps.value.show && weightFactorProps.value.subType === 'less');
 const isMoreWeightFactorActive = computed(() => weightFactorProps.value.show && weightFactorProps.value.subType === 'more');
+
+const isMinPortionSelected = computed(() => objectIdx.value === 0);
+const isMaxPortionSelected = computed(() => {
+  const totalImages = asServedData.value?.images?.length ?? 0;
+  return totalImages > 0 && (objectIdx.value === totalImages - 1);
+});
+
+const accessibleTotalLabelKey = computed(() =>
+  props.type === 'leftovers'
+    ? 'prompts.asServed.accessible.leftoversTotal'
+    : 'prompts.asServed.accessible.total',
+);
+
+const accessibleActiveWeightFactor = computed(() => {
+  if (props.selectorStyle === 'accessible') {
+    if (isMinPortionSelected.value) {
+      return props.type === 'leftovers'
+        ? t('prompts.asServed.accessible.description.leftovers.min')
+        : t('prompts.asServed.accessible.description.min');
+    }
+
+    if (isMaxPortionSelected.value) {
+      return props.type === 'leftovers'
+        ? t('prompts.asServed.accessible.description.leftovers.max')
+        : t('prompts.asServed.accessible.description.max');
+    }
+  }
+  return '';
+});
+
+const effectiveQuantityValidity = computed(() =>
+  accessibleActiveWeightFactor.value ? portionQuantityValid.value : true,
+);
+
+watch(effectiveQuantityValidity, value => emit('update:valid', value), { immediate: true });
+
 const firstThumbnail = computed(() => {
   if (objectIdx.value === undefined)
     return '';
@@ -257,6 +325,28 @@ const showMoreWeightFactor = computed(() => {
   return ((denominator + 1) / denominator) * lastImage.weight < props.maxWeight;
 });
 const weightFactor = computed(() => weightFactorProps.value.modelValue / weightFactorProps.value.denominator);
+const portionQuantity = computed<number>({
+  get: () => weightFactor.value,
+  set: value => updateWeightFactor(Math.round(value * denominator)),
+});
+
+const maxPortionQuantity = computed(() => {
+  if (objectIdx.value === undefined || !asServedData.value)
+    throw new Error('maxPortionQuantity was read before a portion was selected');
+
+  const { weight } = asServedData.value.images[objectIdx.value];
+  return maxMoreNumerator(weight) / denominator;
+});
+
+const adjustedWeight = computed(() => {
+  if (objectIdx.value === undefined || !asServedData.value)
+    throw new Error('adjustedWeight was read before a portion was selected');
+
+  const { weight } = asServedData.value.images[objectIdx.value];
+  return weight * portionQuantity.value;
+});
+
+const displayWeight = computed(() => Math.round(adjustedWeight.value));
 
 function initSelection() {
   if (!asServedData.value || objectIdx.value !== undefined)
@@ -347,12 +437,28 @@ function updateWeightFactor(value: number) {
   update();
 };
 
+function updateQuantityValidity(value: boolean) {
+  portionQuantityValid.value = value;
+};
+
 function isSelected(idx: number) {
-  if (isLessWeightFactorActive.value || isMoreWeightFactorActive.value)
+  if (
+    props.selectorStyle === 'classic'
+    && (isLessWeightFactorActive.value || isMoreWeightFactorActive.value)
+  ) {
     return false;
+  }
 
   return idx === objectIdx.value;
 };
+
+function imageAriaLabel(idx: number) {
+  const portion = labels.value.objects?.[idx];
+
+  return portion && isSelected(idx)
+    ? t('prompts.asServed.accessible.selectedPortion', { portion })
+    : portion;
+}
 
 function update() {
   if (objectIdx.value === undefined || !asServedData.value)
@@ -361,7 +467,7 @@ function update() {
   const state: SelectedAsServedImage = {
     asServedSetId: props.asServedSetId,
     index: objectIdx.value,
-    weight: asServedData.value.images[objectIdx.value].weight * weightFactor.value,
+    weight: adjustedWeight.value,
     imageUrl: asServedData.value.images[objectIdx.value].mainImageUrl,
   };
 
